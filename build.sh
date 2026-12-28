@@ -8,6 +8,9 @@ for platform in arm64 armv7; do
         arm64) target=aarch64-unknown-linux-musl;;
         armv7) target=armv7-unknown-linux-musleabihf;;
     esac
+    cpu=arm64
+    if [ "$platform" = armv7 ]; then cpu=arm; fi
+    (cd link && GOOS=linux GOARCH=$cpu GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "../dist/friend-$cpu" .)
     cargo zigbuild --locked --release --target "$target"
     python3 package.py "$platform" "${CARGO_TARGET_DIR:-target}/$target/release/blockport"
 done

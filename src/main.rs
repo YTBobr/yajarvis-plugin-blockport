@@ -16,6 +16,7 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
+mod friend;
 mod runtime;
 mod server;
 const PORT: u16 = 8786;
@@ -32,6 +33,7 @@ struct Model {
     log: std::collections::VecDeque<String>,
     address: String,
     listener: bool,
+    friend: friend::Link,
 }
 #[derive(Clone, Default)]
 struct Port(Arc<Mutex<Model>>);
@@ -201,11 +203,13 @@ async fn api(
 fn dispatch(s: Port, q: Value) -> Result<Value> {
     let op = q["op"].as_str().unwrap_or("");
     match op {
+        "friend-on" => friend::start(&s)?,
+        "friend-off" => s.lock().friend.close(),
         "status" => {
             let (total, available, free) = resources();
             let m = s.lock();
             return Ok(
-                json!({"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
+                json!({"friend":m.friend.status(),"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"lightheap":server::capacity("1.12.2",available),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
             );
         }
         "catalog" => return runtime::catalog(),
@@ -241,6 +245,7 @@ fn dispatch(s: Port, q: Value) -> Result<Value> {
                 };
                 let _ = fs::remove_file("playing");
                 let mut m = s.lock();
+                m.friend.close();
                 m.cmd = None;
                 m.since = None;
                 m.rss = 0;

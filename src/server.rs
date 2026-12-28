@@ -52,6 +52,12 @@ pub fn budget(mem: u64) -> u64 {
     }
     (mem.saturating_sub(224) / 32 * 32).min(1536)
 }
+pub fn capacity(v: &str, mem: u64) -> u64 {
+    if v == "1.12.2" && mem >= 384 && mem < 624 {
+        return ((mem - 192) / 32 * 32).min(320);
+    }
+    budget(mem)
+}
 fn home(v: &str) -> PathBuf {
     Path::new("servers").join(v).join("live")
 }
@@ -200,8 +206,8 @@ pub fn player(n: &str) -> bool {
 pub fn preflight(s: &Port, v: &str) -> Result<String> {
     ensure!(runtime::ready(v), "Подготовьте версию");
     ensure!(
-        resources().1 >= 440 && resources().2 >= 250,
-        "Нужно 440 МБ памяти и 250 МБ места"
+        resources().1 >= if v == "1.12.2" { 384 } else { 440 } && resources().2 >= 250,
+        "Для проверки нужно 384 МБ памяти на 1.12.2 или 440 МБ на других версиях и 250 МБ места"
     );
     let dir = home(v);
     safe_dir(&dir)?;
@@ -285,17 +291,27 @@ pub fn preflight(s: &Port, v: &str) -> Result<String> {
 pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
     let ip = local()?;
     let (total, mem, free) = resources();
-    let cap = budget(mem);
+    let cap = capacity(v, mem);
+    let minimum = if v == "1.12.2" { 192 } else { 320 };
+    let compact = mem < 624;
+    if compact && v == "1.12.2" {
+        ensure!(
+            q["flat"] != false
+                && q["players"].as_u64().unwrap_or(1) == 1
+                && q["view"].as_u64().unwrap_or(3) == 2,
+            "Для экономного запуска нажмите 01. Нужен плоский мир, один игрок и два чанка."
+        );
+    }
     ensure!(free >= 360, "Нужно минимум 360 МБ свободного места");
     ensure!(
-        cap >= 320,
-        "Недостаточно памяти. Освободите ОЗУ до 624 МБ и повторите."
+        cap >= minimum,
+        "Недостаточно памяти. Нужно 384 МБ для 1.12.2 или 624 МБ для остальных версий."
     );
     let heap = q["heap"]
         .as_u64()
         .filter(|v| *v > 0)
         .unwrap_or(cap)
-        .clamp(320, cap);
+        .clamp(minimum, cap);
     let users = q["users"]
         .as_str()
         .unwrap_or("")
@@ -336,8 +352,12 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o700))?;
     s.check()?;
     let mut c = java(n)?;
+
     if runtime::legacy(v) {
         c.arg(runtime::logging(dir.parent().unwrap())?);
+    }
+    if runtime::arch() == "arm64" {
+        c.arg("-XX:TieredStopAtLevel=1");
     }
     c.current_dir(&dir)
         .env("HOME", &dir)
@@ -348,7 +368,6 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
             "-XX:+UseSerialGC",
             "-XX:ActiveProcessorCount=2",
             "-XX:ReservedCodeCacheSize=32m",
-            "-XX:TieredStopAtLevel=1",
             "-XX:MaxNewSize=48m",
             "-XX:MaxDirectMemorySize=64m",
             "-XX:+ExitOnOutOfMemoryError",
@@ -432,6 +451,7 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
                 reason = Some("Мир не запустился за 7 минут. Проверьте журнал.".into());
             }
             if reason.is_some() || s.lock().stop {
+                s.lock().friend.close();
                 let _ = writeln!(stdin, "stop");
                 stopping = Some(Instant::now());
                 s.lock().phase = "stopping".into();
@@ -471,6 +491,10 @@ mod tests {
             assert!(!subfolder(bad));
         }
         assert_eq!(budget(100), 0);
+        assert_eq!(capacity("1.12.2", 383), 0);
+        assert_eq!(capacity("1.12.2", 384), 192);
+        assert_eq!(capacity("1.16.5", 500), 0);
+        assert_eq!(capacity("1.12.2", 512), 320);
         assert_eq!(budget(624), 384);
         assert_eq!(budget(16000), 1536);
         assert!(player("Nick_1"));
