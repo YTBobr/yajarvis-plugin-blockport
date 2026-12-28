@@ -23,6 +23,9 @@ pub fn logging(base: &Path) -> Result<String> {
     );
     Ok(format!("-Dlog4j.configurationFile={}", path.display()))
 }
+pub fn valid_version(v: &str) -> bool {
+    valid(v)
+}
 fn valid(v: &str) -> bool {
     if legacy(v) {
         return true;

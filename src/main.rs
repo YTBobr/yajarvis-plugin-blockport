@@ -59,7 +59,7 @@ impl Port {
                 std::net::TcpListener::bind((ip, PORT)).context("Порт панели 8786 занят")?;
             socket.set_nonblocking(true)?;
             let tcp = tokio::net::TcpListener::from_std(socket)?;
-            let app=Router::new().route("/",get(||async{([("cache-control","no-store"),("x-frame-options","DENY"),("referrer-policy","no-referrer"),("content-security-policy","default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")],Html(include_str!("../web/index.html")))}))
+            let app=Router::new().route("/",get(||async{([("cache-control","no-store"),("x-frame-options","DENY"),("referrer-policy","no-referrer"),("content-security-policy","default-src 'self'; connect-src 'self' https://api.modrinth.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")],Html(include_str!("../web/index.html")))}))
             .route("/api",post(api)).layer(axum::extract::DefaultBodyLimit::max(4096)).with_state(self.clone());
             tokio::spawn(async move {
                 let _ =
@@ -198,6 +198,28 @@ async fn api(
     if !valid {
         return StatusCode::UNAUTHORIZED.into_response();
     }
+    if q["op"] == "mod-download" {
+        let q = q.clone();
+        let data = tokio::task::spawn_blocking(move || mod_download(&q)).await;
+        return match data {
+            Ok(Ok((name, bytes))) => (
+                [
+                    ("content-type", "application/java-archive"),
+                    (
+                        "content-disposition",
+                        &format!("attachment; filename=\"{name}\""),
+                    ),
+                ],
+                bytes,
+            )
+                .into_response(),
+            _ => (
+                StatusCode::BAD_REQUEST,
+                "Не удалось проверить и скачать мод. Проверьте версию и совместимость.",
+            )
+                .into_response(),
+        };
+    }
     if q["op"] == "textures" {
         return (
             [
@@ -231,6 +253,84 @@ async fn api(
         .unwrap_or_else(|_| Err(anyhow::anyhow!("Ошибка задачи")));
     Json(r.unwrap_or_else(|e| json!({"error":format!("{e:#}")}))).into_response()
 }
+fn mod_download(q: &Value) -> Result<(String, Vec<u8>)> {
+    use sha2::{Digest, Sha512};
+    let project = q["project"].as_str().unwrap_or("");
+    let version = q["game"].as_str().unwrap_or("");
+    let loader = q["loader"].as_str().unwrap_or("");
+    ensure!(
+        !project.is_empty()
+            && project.len() <= 64
+            && project
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_'),
+        "Неверный проект"
+    );
+    ensure!(runtime::valid_version(version), "Неверная версия");
+    ensure!(
+        matches!(loader, "forge" | "fabric" | "quilt" | "neoforge"),
+        "Выберите загрузчик"
+    );
+    let client = reqwest::blocking::Client::builder()
+        .https_only(true)
+        .user_agent("CraftNet/2.1 github.com/YTBobr/yajarvis-plugin-blockport")
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(90))
+        .build()?;
+    let url = format!("https://api.modrinth.com/v2/project/{project}/version");
+    let versions: Value = client
+        .get(url)
+        .query(&[
+            ("game_versions", serde_json::to_string(&[version])?),
+            ("loaders", serde_json::to_string(&[loader])?),
+        ])
+        .send()?
+        .error_for_status()?
+        .json()?;
+    let item = versions
+        .as_array()
+        .context("Нет версии")?
+        .iter()
+        .find(|v| v["status"] == "listed")
+        .context("Подходящая версия не найдена")?;
+    let file = item["files"]
+        .as_array()
+        .context("Нет файла")?
+        .iter()
+        .find(|f| f["primary"] == true)
+        .context("Нет основного файла")?;
+    let name = file["filename"].as_str().unwrap_or("");
+    ensure!(
+        name.ends_with(".jar")
+            && name.len() <= 120
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-' | b'_' | b'+')),
+        "Неподдерживаемое имя файла"
+    );
+    let url = file["url"].as_str().unwrap_or("");
+    let u = reqwest::Url::parse(url)?;
+    ensure!(
+        u.scheme() == "https" && u.host_str() == Some("cdn.modrinth.com"),
+        "Неизвестный источник"
+    );
+    let size = file["size"].as_u64().unwrap_or(0);
+    ensure!(size > 0 && size <= 64 * 1024 * 1024, "Недопустимый размер");
+    let expected = file["hashes"]["sha512"].as_str().unwrap_or("");
+    let mut bytes = Vec::new();
+    client
+        .get(u)
+        .send()?
+        .error_for_status()?
+        .take(64 * 1024 * 1024 + 1)
+        .read_to_end(&mut bytes)?;
+    ensure!(
+        bytes.len() as u64 == size && format!("{:x}", Sha512::digest(&bytes)) == expected,
+        "Ошибка контрольной суммы"
+    );
+    Ok((name.into(), bytes))
+}
+
 fn dispatch(s: Port, q: Value) -> Result<Value> {
     let op = q["op"].as_str().unwrap_or("");
     match op {
