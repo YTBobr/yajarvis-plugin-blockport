@@ -1,0 +1,268 @@
+use anyhow::{Context, Result, bail, ensure};
+use axum::{
+    Json, Router,
+    body::Body,
+    extract::{ConnectInfo, State},
+    http::{HeaderMap, StatusCode},
+    response::{Html, IntoResponse},
+    routing::{get, post},
+};
+use jarvis_plugin_sdk::{Plugin, Response, Value, json, process};
+use std::{
+    fs,
+    io::{Read, Write},
+    net::{Ipv4Addr, SocketAddr, UdpSocket},
+    path::Path,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+mod runtime;
+mod server;
+const PORT: u16 = 8786;
+#[derive(Default)]
+struct Model {
+    phase: String,
+    msg: String,
+    version: String,
+    rss: u64,
+    since: Option<Instant>,
+    cmd: Option<std::sync::mpsc::Sender<String>>,
+    sessions: Vec<(Instant, String)>,
+    stop: bool,
+    log: std::collections::VecDeque<String>,
+    address: String,
+    listener: bool,
+}
+#[derive(Clone, Default)]
+struct Port(Arc<Mutex<Model>>);
+impl Port {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Model> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    fn update(&self, s: &str) {
+        self.lock().msg = s.into()
+    }
+    fn check(&self) -> Result<()> {
+        ensure!(!self.lock().stop, "Действие отменено");
+        Ok(())
+    }
+    fn issue(&self) -> Result<String> {
+        let mut bytes = [0u8; 24];
+        fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+        let token = bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let ip = local()?;
+        let mut m = self.lock();
+        if !m.listener {
+            let socket =
+                std::net::TcpListener::bind((ip, PORT)).context("Порт панели 8786 занят")?;
+            socket.set_nonblocking(true)?;
+            let tcp = tokio::net::TcpListener::from_std(socket)?;
+            let app=Router::new().route("/",get(||async{([("cache-control","no-store"),("x-frame-options","DENY"),("referrer-policy","no-referrer"),("content-security-policy","default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")],Html(include_str!("../web/index.html")))}))
+            .route("/api",post(api)).layer(axum::extract::DefaultBodyLimit::max(4096)).with_state(self.clone());
+            tokio::spawn(async move {
+                let _ =
+                    axum::serve(tcp, app.into_make_service_with_connect_info::<SocketAddr>()).await;
+            });
+            m.listener = true;
+            m.address = ip.to_string();
+        }
+        ensure!(
+            m.address == ip.to_string(),
+            "Адрес изменился. Перезапустите плагин."
+        );
+        m.sessions.retain(|(t, _)| t.elapsed().as_secs() < 21600);
+        if m.sessions.len() >= 4 {
+            m.sessions.remove(0);
+        }
+        m.sessions.push((Instant::now(), token.clone()));
+        Ok(format!("http://{ip}:{PORT}/#{token}"))
+    }
+    fn summary(&self) -> String {
+        let m = self.lock();
+        format!(
+            "Сервер {}. {}. Доступно {} МБ памяти.",
+            m.version,
+            m.msg,
+            resources().1
+        )
+    }
+    fn send(&self, c: &str) -> Result<()> {
+        let mut m = self.lock();
+        if c == "stop" {
+            m.stop = true;
+            if m.phase == "busy" {
+                m.msg = "Отмена после текущего шага".into();
+                return Ok(());
+            }
+        }
+        ensure!(
+            m.phase == "online" || (c == "stop" && m.phase == "starting"),
+            "Сервер не запущен"
+        );
+        m.cmd.as_ref().context("Нет связи с Java")?.send(c.into())?;
+        if c == "stop" {
+            m.phase = "stopping".into();
+            m.msg = "Сохраняю мир".into();
+        }
+        Ok(())
+    }
+}
+fn local() -> Result<Ipv4Addr> {
+    let s = UdpSocket::bind("0.0.0.0:0")?;
+    s.connect("192.0.2.1:9")?;
+    match s.local_addr()?.ip() {
+        std::net::IpAddr::V4(ip) if ip.is_private() => Ok(ip),
+        _ => bail!("Нужна домашняя сеть IPv4"),
+    }
+}
+fn resources() -> (u64, u64, u64) {
+    let text = fs::read_to_string("/proc/meminfo").unwrap_or_default();
+    let mem = |k: &str| {
+        text.lines()
+            .find(|l| l.starts_with(k))
+            .and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())
+            .unwrap_or(0)
+            / 1024
+    };
+    let disk = unsafe {
+        let mut b: libc::statvfs = std::mem::zeroed();
+        if libc::statvfs(c".".as_ptr(), &mut b) == 0 {
+            b.f_bavail as u64 * b.f_frsize as u64 / 1048576
+        } else {
+            0
+        }
+    };
+    (mem("MemTotal:"), mem("MemAvailable:"), disk)
+}
+impl Plugin for Port {
+    fn request(&self, method: &str, p: Value) -> Response<'_> {
+        let reply = match method {
+            "panel.action" => json!({"message":match p["action"].as_str(){
+                Some("panel")=>self.issue().unwrap_or_else(|e|e.to_string()),
+                Some("stop")=>self.send("stop").map(|_|"Запрошена остановка".into()).unwrap_or_else(|e|e.to_string()),
+                _=>self.summary()}}),
+            "command"
+                if matches!(
+                    p.as_str(),
+                    Some("статус майнкрафта" | "статус сервера майнкрафт" | "как там майнкрафт")
+                ) =>
+            {
+                json!(self.summary())
+            }
+            _ => Value::Null,
+        };
+        Box::pin(async move { Ok(reply) })
+    }
+    fn stop(&self) {
+        let _ = self.send("stop");
+    }
+}
+async fn api(
+    State(s): State<Port>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    h: HeaderMap,
+    Json(q): Json<Value>,
+) -> axum::response::Response {
+    let valid = {
+        let m = s.lock();
+        let host = format!("{}:{}", m.address, PORT);
+        matches!(peer.ip(),std::net::IpAddr::V4(ip) if ip.is_private())
+            && h.get("host").and_then(|a| a.to_str().ok()) == Some(&host)
+            && h.get("origin")
+                .is_none_or(|o| o == format!("http://{host}").as_str())
+            && m.sessions.iter().any(|(t, k)| {
+                t.elapsed().as_secs() < 21600
+                    && h.get("x-blockport").is_some_and(|x| x == k.as_str())
+            })
+    };
+    if !valid {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    if q["op"] == "export" {
+        if let Ok(v) = runtime::id(&q) {
+            if let Ok(f) = tokio::fs::File::open(format!("backups/{v}.tar.gz")).await {
+                return (
+                    [
+                        ("content-type", "application/gzip"),
+                        ("content-disposition", "attachment; filename=world.tar.gz"),
+                    ],
+                    Body::from_stream(tokio_util::io::ReaderStream::new(f)),
+                )
+                    .into_response();
+            }
+        }
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let r = tokio::task::spawn_blocking(move || dispatch(s, q))
+        .await
+        .unwrap_or_else(|_| Err(anyhow::anyhow!("Ошибка задачи")));
+    Json(r.unwrap_or_else(|e| json!({"error":format!("{e:#}")}))).into_response()
+}
+fn dispatch(s: Port, q: Value) -> Result<Value> {
+    let op = q["op"].as_str().unwrap_or("");
+    match op {
+        "status" => {
+            let (total, available, free) = resources();
+            let m = s.lock();
+            return Ok(
+                json!({"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
+            );
+        }
+        "catalog" => return runtime::catalog(),
+        "files" => return server::files(runtime::id(&q)?, q["path"].as_str().unwrap_or("")),
+        "list" | "stop" | "save-all" => s.send(op)?,
+        "prepare" | "start" | "backup" | "refresh" | "check" => {
+            let v = runtime::id(&q)?.to_owned();
+            let mut m = s.lock();
+            ensure!(m.phase == "idle", "Уже выполняется другая задача");
+            if op == "start" {
+                ensure!(
+                    q["eula"] == true || Path::new("eula.accepted").exists(),
+                    "Подтвердите EULA Minecraft"
+                );
+                ensure!(runtime::ready(&v), "Сначала подготовьте сервер");
+                if q["eula"] == true {
+                    fs::write("eula.accepted", "https://www.minecraft.net/eula\n")?;
+                }
+            }
+            m.phase = "busy".into();
+            m.msg = "Подготовка".into();
+            m.stop = false;
+            m.version = v.clone();
+            m.log.clear();
+            drop(m);
+            std::thread::spawn(move || {
+                let result = match q["op"].as_str() {
+                    Some("refresh") => runtime::refresh(),
+                    Some("check") => server::preflight(&s, &v),
+                    Some("prepare") => runtime::prepare(&s, &v),
+                    Some("backup") => server::backup(&s, &v),
+                    _ => server::run(&s, &v, &q),
+                };
+                let _ = fs::remove_file("playing");
+                let mut m = s.lock();
+                m.cmd = None;
+                m.since = None;
+                m.rss = 0;
+                m.phase = "idle".into();
+                m.msg = result.unwrap_or_else(|e| format!("{e:#}").chars().take(240).collect());
+            });
+        }
+        _ => bail!("Неизвестная команда"),
+    }
+    Ok(json!({"ok":true}))
+}
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> std::io::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--check-java") {
+        let mut cmd = server::java(17).unwrap();
+        std::process::exit(cmd.arg("-version").status()?.code().unwrap_or(1))
+    }
+    process::serve(|_| {
+        let p = Port::default();
+        p.lock().phase = "idle".into();
+        p.update("Сервер остановлен");
+        Ok(Box::new(p))
+    })
+    .await
+}

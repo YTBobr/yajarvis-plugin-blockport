@@ -1,0 +1,208 @@
+diff --git a/jarvis/core/src/settings.rs b/jarvis/core/src/settings.rs
+index 892fe3a..f8c38d5 100644
+--- a/jarvis/core/src/settings.rs
++++ b/jarvis/core/src/settings.rs
+@@ -1418,7 +1418,9 @@ impl Store {
+         Ok(st)
+     }
+ 
+-    pub fn wake_enabled(&self) -> bool { self.hot.wake_enabled.load(Ordering::Relaxed) }
++    pub fn wake_enabled(&self) -> bool {
++        !crate::web::blockport::quiet() && self.hot.wake_enabled.load(Ordering::Relaxed)
++    }
+     pub fn wake_interrupt(&self) -> bool { self.hot.wake_interrupt.load(Ordering::Relaxed) }
+     pub fn voice_barge_in(&self) -> bool { self.hot.voice_barge_in.load(Ordering::Relaxed) }
+     pub fn mic_boost_db(&self) -> i64 { self.hot.mic_boost_db.load(Ordering::Relaxed) }
+diff --git a/jarvis/core/src/web/blockport.rs b/jarvis/core/src/web/blockport.rs
+new file mode 100644
+index 0000000..8e0740d
+--- /dev/null
++++ b/jarvis/core/src/web/blockport.rs
+@@ -0,0 +1,76 @@
++use super::{App, standalone};
++use axum::{Json, extract::State};
++use serde_json::{Value,json};
++use std::{time::Duration,sync::atomic::{AtomicBool,Ordering}};
++
++static QUIET: AtomicBool = AtomicBool::new(false);
++static CHANGE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
++pub(crate) fn quiet()->bool { QUIET.load(Ordering::Acquire) }
++fn marker(a:&App)->std::path::PathBuf { a.data_dir.join("blockport-voice") }
++fn age(p:&std::path::Path)->u64 {
++    std::fs::metadata(p).and_then(|m|m.modified()).ok().and_then(|t|t.elapsed().ok()).map_or(u64::MAX,|d|d.as_secs())
++}
++fn playing(a:&App)->bool {
++    age(&a.data_dir.join("plugins/blockport/data/playing"))<24 && a.plugins.running_ids().iter().any(|id| id=="blockport")
++}
++pub async fn status(State(a):State<App>)->Json<Value> {
++    Json(json!({"active":marker(&a).exists(),"quiet":quiet(),"alice":a.store.with(|s|s.standalone_no_alice),"playing":playing(&a)}))
++}
++async fn restore(a:&App)->Result<bool,String>{
++    let path=marker(a);
++    QUIET.store(false,Ordering::Release);
++    if !path.exists(){return Ok(false)}
++    let prior=std::fs::read_to_string(&path).map_err(|e|e.to_string())?;
++    let mut restarting=false;
++    if prior=="restore-alice" && (a.store.with(|s|s.standalone_no_alice)||a.data_dir.join("no-alice").exists()){
++        let (restart,reboot)=standalone::set_no_alice(a,false).await?;
++        restarting=restart;
++        if reboot{return Err("Возврат Алисы требует перезагрузки Станции".into())}
++    }
++    std::fs::remove_file(path).map_err(|e|e.to_string())?;
++    Ok(restarting)
++}
++pub async fn update(State(a):State<App>,Json(v):Json<Value>)->Json<Value>{
++    let _guard=CHANGE.lock().await;
++    let result:Result<bool,String>=async {
++        if v["active"]==false {
++            if playing(&a) && std::fs::read_to_string(marker(&a)).unwrap_or_default()=="restore-alice" {
++                return Err("Сначала остановите сервер и дождитесь сохранения мира.".into())
++            }
++            return restore(&a).await
++        }
++        if v["active"]!=true || marker(&a).exists() || playing(&a) || !a.plugins.running_ids().iter().any(|id| id=="blockport"){
++            return Err("Включите плагин и остановите сервер перед сменой режима.".into())
++        }
++        let alice=v["alice"]==true && !a.store.with(|s|s.standalone_no_alice) && !a.data_dir.join("no-alice").exists();
++        if alice && (!std::path::Path::new("/system/vendor/quasar/run.sh").is_file() || !crate::vqe_ctl::script_supports(&a.data_dir,"apply_mode")) {
++            return Err("Эта прошивка не поддерживает временную остановку Алисы.".into())
++        }
++        std::fs::write(marker(&a),if alice{"restore-alice"}else{"keep"}).map_err(|e|e.to_string())?;
++        QUIET.store(true,Ordering::Release);
++        if alice {
++            match standalone::set_no_alice(&a,true).await {
++                Ok((restart,false))=>return Ok(restart),
++                r=>{let _=restore(&a).await;return Err(r.err().unwrap_or_else(||"На этой прошивке нужна перезагрузка.".into()))}
++            }
++        }
++        Ok(false)
++    }.await;
++    match result {Ok(restarting)=>Json(json!({"ok":true,"restarting":restarting})),Err(error)=>Json(json!({"error":error}))}
++}
++pub fn monitor(a:App) {
++    QUIET.store(marker(&a).exists(),Ordering::Release);
++    tokio::spawn(async move {
++        let mut seen=false;
++        loop {
++            tokio::time::sleep(Duration::from_secs(5)).await;
++            let _guard=CHANGE.lock().await;
++            if !marker(&a).exists(){seen=false;continue}
++            if playing(&a){seen=true;continue}
++            if seen || age(&marker(&a))>=600 {
++                if let Err(e)=restore(&a).await {log::warn!("Blockport: {e}");tokio::time::sleep(Duration::from_secs(30)).await;}
++                seen=false;
++            }
++        }
++    });
++}
+diff --git a/jarvis/core/src/web/mod.rs b/jarvis/core/src/web/mod.rs
+index 28405c2..cf0658e 100644
+--- a/jarvis/core/src/web/mod.rs
++++ b/jarvis/core/src/web/mod.rs
+@@ -29,6 +29,7 @@ mod music;
+ mod plugins;
+ mod remote_access;
+ mod standalone;
++pub(crate) mod blockport;
+ mod system_sounds;
+ pub(crate) use standalone::set_no_alice;
+ pub mod state;
+@@ -348,6 +349,7 @@ pub fn router(app: App) -> Router {
+         .route("/api/hw/vqe", get(standalone::vqe_get))
+         .route("/api/hw/loopback", post(standalone::hw_loopback))
+         .route("/api/standalone/no-alice", post(standalone::no_alice))
++        .route("/api/blockport/voice", get(blockport::status).post(blockport::update))
+         .route("/api/standalone/reboot", post(standalone::reboot))
+         .route_layer(middleware::from_fn_with_state(app.clone(), auth::require));
+     let ha_bridge = Router::new()
+@@ -842,6 +844,7 @@ async fn audio_bridge_set_output(State(app): State<App>, Json(v): Json<Value>) -
+ }
+ 
+ pub async fn serve(app: App, addr: &str, explicit: bool) -> std::io::Result<()> {
++    blockport::monitor(app.clone());
+     let (listener, port, fallback) = bind_listener(addr, explicit, app.data_dir.join("no-alice").exists()).await?;
+     remote_access::restore(&app.data_dir).await;
+     crate::multiroom::restore(&app).await;
+diff --git a/jarvisd/ui/src/routes/plugins/components/Blockport.svelte b/jarvisd/ui/src/routes/plugins/components/Blockport.svelte
+new file mode 100644
+index 0000000..2378724
+--- /dev/null
++++ b/jarvisd/ui/src/routes/plugins/components/Blockport.svelte
+@@ -0,0 +1,57 @@
++<script>
++  import {onMount} from "svelte";
++  import {api} from "#helpers/core.js";
++  let {running}=$props();
++  let v=$state({}),err=$state(""),busy=$state(false);
++  const url="/api/blockport/voice";
++  async function refresh(){try{v=await api("GET",url)}catch{}}
++  onMount(()=>{refresh();const id=setInterval(refresh,5000);return ()=>clearInterval(id)});
++  async function open(){
++    const w=window.open("about:blank","_blank");
++    if(!w){err="Разрешите открытие новой вкладки для панели.";return}
++    w.opener=null;
++    try{
++      const r=await api("POST","/api/plugins/blockport/actions/panel",{step:"",value:""});
++      const key=r.message.match(/#([a-f0-9]{48})/);
++      if(!key)throw Error(r.message);
++      w.location.replace("http://"+location.hostname+":8786/#"+key[1]);err="";
++    }catch(e){w.close();err=e.message||"Не удалось открыть сервер."}
++  }
++  async function mode(active,alice=false){
++    if((alice||(!active && v.alice))&&!confirm("Голосовые службы могут перезапуститься. Музыка прервётся. Продолжить?"))return;
++    busy=true;err="";
++    try{
++      let r=await api("POST",url,{active,alice});
++      if(r.error)throw Error(r.error);
++      if(r.restarting){err="Перезапуск голосовых служб. Подождите около минуты.";setTimeout(()=>location.reload(),35000)}
++      await refresh()
++    }catch(e){err=e.message||"Проверяю связь со Станцией."}finally{busy=false}
++  }
++</script>
++<section class="bp">
++  <small>BLOCKPORT　 /　 JAVA EDITION</small>
++  <h2>Сервер на Станции</h2>
++  <p>Выберите версию, подготовьте мир и примите EULA в панели. Сервер работает без компьютера.</p>
++  <button class="launch" onclick={open} disabled={!running}>Открыть панель сервера ↗</button>
++  <hr/>
++  <h3>Освободить ресурсы</h3>
++  {#if v.active}
++    <p>Активация Джарвиса приостановлена. Алиса {v.alice?"отключена":"работает в обычном режиме"}.</p>
++    <button disabled={busy} onclick={()=>mode(false)}>Вернуть голосовые функции</button>
++  {:else}
++    <button disabled={busy || !running || v.playing} onclick={()=>mode(true)}>Пауза Джарвиса</button>
++    <button disabled={busy || !running || v.playing || v.alice} onclick={()=>mode(true,true)}>Пауза Джарвиса и Алисы</button>
++  {/if}
++  <p>Включайте после подготовки файлов, перед стартом. При паузе Алисы будут недоступны её команды и будильники. Голос вернётся после остановки мира или через 10 минут, если запуск не состоялся. Если сервер уже запущен, сначала сохраните и остановите его.</p>
++  {#if err}<p role="status">{err}</p>{/if}
++</section>
++<style>
++ .bp{padding:clamp(16px,4vw,32px);border:1px solid #375548;background:linear-gradient(125deg,#142522,#14231f 64%,#243933);color:#f3f8f2;border-radius:20px;margin:12px 0 24px}
++ small{color:#bef386;letter-spacing:.14em;font:600 11px monospace}
++ h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.04em;margin:12px 0 4px}
++ h3{margin:0 0 8px}p{color:#c1d5ca;font-size:14px;line-height:1.55;max-width:64ch;margin:10px 0}
++ button{background:#25453c;color:white;border:1px solid #426457;border-radius:10px;padding:12px 16px;font-weight:600;cursor:pointer;margin:4px 6px 4px 0}
++ button:hover{filter:brightness(1.13)}button:disabled{opacity:.55;cursor:default}
++ .launch{background:#baf281;color:#182914}hr{border:0;border-top:1px solid #385247;margin:20px 0}
++ [role=status]{color:#ffdc95}
++</style>
+diff --git a/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte b/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte
+--- a/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte
++++ b/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte
+@@ -1,4 +1,5 @@
+ <script>
++  import Blockport from "./Blockport.svelte";
+   import { goto } from "$app/navigation";
+   import SettingSelect from "#components/SettingSelect.svelte";
+   import ServiceEditor from "#components/ServiceEditor/ServiceEditor.svelte";
+@@ -48,6 +49,10 @@
+     <a class="btn sm ghost" href="/plugins">Каталог плагинов</a>
+   </div>
+ </header>
++
++{#if item.id === "blockport"}
++  <Blockport running={installed.running} />
++{/if}
+ 
+ <section class="sec">
+   <div class="sec-h"><h2>Плагин</h2></div>

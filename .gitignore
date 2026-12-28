@@ -1,0 +1,12 @@
+/target/
+/dist/
+/cache/
+/servers/
+/deps/
+/java*/
+/backups/
+/eula.accepted
+/playing
+/versions.json
+*.tmp
+*.log

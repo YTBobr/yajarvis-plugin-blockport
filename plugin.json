@@ -1,0 +1,35 @@
+{
+  "id": "blockport",
+  "name": "Blockport · Сервер Java Edition",
+  "version": "1.0.0",
+  "author": "dolgihd464-dev",
+  "homepage": "https://github.com/dolgihd464-dev/yajarvis-plugin-blockport",
+  "description": "Сервер Minecraft Java Edition на самой Станции. Нажмите «Открыть панель», скопируйте временную ссылку в браузер в домашней сети. Требуется свободная память и место для мира.",
+  "kind": "rust",
+  "arch": "arm64",
+  "api": 1,
+  "min_core": "0.11.8",
+  "main": "plugin",
+  "category": "system",
+  "icon": "puzzle",
+  "provides": [
+    "commands"
+  ],
+  "permissions": [
+    "commands"
+  ],
+  "actions": [
+    {
+      "id": "panel",
+      "label": "Открыть панель"
+    },
+    {
+      "id": "status",
+      "label": "Состояние сервера"
+    },
+    {
+      "id": "stop",
+      "label": "Сохранить и остановить"
+    }
+  ]
+}

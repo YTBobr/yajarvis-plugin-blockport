@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blockport · Сервер на Станции</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101516;color:#ecf0ea;font:15px/1.5 system-ui,sans-serif;--line:#303b3c;--muted:#a9b6b3;--green:#c0f68b;color-scheme:dark}main,header{width:min(1080px,93%);margin:auto}header,.row,.bar,nav,button,summary,.badge{display:flex;align-items:center;gap:10px}header,.bar{justify-content:space-between}header{height:80px}header b{font-size:23px;letter-spacing:-1px}small,.hint,footer,p{color:var(--muted);font-size:14px}small{font-size:12px}a{color:var(--green)}header span{font-size:12px;letter-spacing:1.5px;color:var(--muted);font-weight:600}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;border:1px solid #385655;background:#172b30;padding:36px 38px;min-height:274px}canvas,.fade{position:absolute;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated}.fade{background:linear-gradient(90deg,#112222fa,#122627dd 30%,#152a2800 77%)}h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,4.4vw,52px);letter-spacing:-.05em;line-height:1.15;margin:12px 0 6px}h2{font-size:21px;letter-spacing:-.6px}h3{font-size:16px}p{margin:6px 0 12px}.hero p{max-width:510px;min-height:23px;color:#c2d6d1;text-shadow:0 1px 5px #112222}.hero .row{margin-top:24px;flex-wrap:wrap}
+.badge{width:fit-content;background:#132321bf;border:1px solid #66877a71;color:#d1dfd8;border-radius:50px;padding:5px 12px;font-size:12px;font-weight:600}.badge:before{content:'';height:8px;width:8px;border-radius:50%;background:#c2ccca}.online:before{background:#b4ff88;box-shadow:0 0 9px #b4ff88}.busy:before{background:#ffcc87}
+button,input,select{font:inherit;border:1px solid #394546;background:#232e30;color:inherit;padding:11px 15px;border-radius:11px;max-width:100%}button,summary,select{cursor:pointer}button{font-weight:600;justify-content:center;transition:.15s;font-size:14px}button:hover{background:#364847}button:active{transform:translateY(1px)}button:disabled{opacity:.52;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #a8e7c2;outline-offset:3px}.primary{background:var(--green);color:#142b1e;border-color:transparent}.primary:hover{background:#d9ffb1}.stop{background:#ffc0ac;color:#301915}.quiet{background:#152323cc;border-color:#78948b80;color:#f5fff9}.plain{background:transparent;color:var(--green);border:none;padding:6px;font-size:13px}.hero button{min-height:46px}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0 24px}.stat{padding:0 21px;border-left:1px solid var(--line)}.stat:first-child{padding-left:4px;border:0}.stat b{display:block;font:600 19px/1.8 ui-monospace,monospace;letter-spacing:-.7px}.stat span{color:var(--muted);font-size:13px}progress{height:5px;width:100%;border:0;display:block;margin-top:7px;accent-color:var(--green)}progress::-webkit-progress-bar{background:#2a393a;border-radius:4px}progress::-webkit-progress-value{background:#99d995;border-radius:4px}nav{gap:26px;overflow:auto;border-bottom:1px solid var(--line);margin-bottom:20px}nav button{white-space:nowrap;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);font-size:15px;background:none;padding:14px 0}nav button.on{color:var(--green);border-bottom-color:var(--green)}nav button:hover{background:none;color:white}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start}.card{background:#192122;border:1px solid #2a3536;border-radius:17px;padding:23px;min-width:0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:17px 0}.full{grid-column:1/-1}label{font-size:13px;font-weight:550;color:#c3d0ca;display:block}input,select{width:100%;display:block;font-size:15px;background:#11191b;padding:11px;margin-top:6px}input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--green);flex:none}.check{display:flex;align-items:center;gap:9px;font-weight:400}.check a{white-space:nowrap}.stack{display:grid;gap:13px}.line{border-top:1px solid var(--line);padding:16px 0 0;margin-top:14px}.code,code,pre{font:14px/1.6 ui-monospace,monospace;color:#c5e1d4;overflow-wrap:anywhere}.code{background:#0d1617;padding:11px 12px;border-radius:10px;margin:12px 0 8px;cursor:pointer;width:100%;justify-content:space-between}.code small{color:var(--green)}pre{min-height:250px;max-height:430px;overflow:auto;background:#0c1415;padding:16px;border-radius:12px;white-space:pre-wrap;user-select:text}details{margin-top:10px;border-top:1px solid var(--line);padding:12px 0}summary{font-weight:620;justify-content:space-between}summary:after{content:'＋';color:var(--green)}details[open] summary:after{content:'−'}details p{max-width:78ch;margin-top:12px}.strip{padding:12px 16px;border:1px solid #625033;background:#302a1e;border-radius:12px;margin:12px 0;color:#ffdda0;font-size:14px;overflow-wrap:anywhere}.bar{flex-wrap:wrap}.bar button{font-size:13px}.tag{color:#c1e993;background:#243927;font-size:12px;border-radius:6px;padding:4px 8px}.file{border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.file span{color:#b4c5c1}footer{margin:24px 0 40px;font-size:12px}.sub{color:var(--muted);font-size:13px;margin:8px 0}.guide{max-width:76ch}.tools{flex-wrap:wrap;margin:15px 0}#error{position:sticky;top:8px;z-index:2}#copy{user-select:text}#status{max-width:65%;overflow-wrap:anywhere}dialog{border:1px solid #485b57;border-radius:20px;background:#192222;color:white;width:min(470px,94%);padding:28px}dialog::backdrop{background:#091114c9}dialog p{margin:12px 0 18px}[hidden]{display:none!important}
+@media(max-width:740px){header{height:65px}header span{font-size:10px;letter-spacing:.5px}header b{font-size:20px}.grid{grid-template-columns:1fr}.hero{padding:23px 18px;min-height:248px}.hero p{font-size:13px;max-width:90%}.hero .row{margin-top:18px;gap:7px}.hero button{font-size:13px;padding:10px}.stats{grid-template-columns:repeat(2,1fr);gap:14px 0}.stat:nth-child(odd){padding-left:4px;border:none}.stat b{font-size:17px}.card{padding:16px}nav{gap:18px}nav button{font-size:14px}.fields{gap:12px}.fade{background:linear-gradient(90deg,#112222ee,#11222288 68%,#11222218)}canvas{width:166%;left:-66%}h1{font-size:36px}#status{max-width:90%}.bar{gap:6px}.row.tools button{flex:auto}}
+.guides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.guides button{height:auto;white-space:normal;padding:15px;text-align:left;display:block;line-height:1.35}.guides small{display:block;color:#9eb9b1;font-weight:400;margin-top:5px}.guides b{color:#7eeac2;margin-right:8px}#hint{padding:14px;background:#173630;border-radius:12px;line-height:1.55;overflow-wrap:anywhere}@media(max-width:670px){.guides{grid-template-columns:1fr;gap:6px}.guides button{padding:10px 14px}}
+</style>
+<header><div class="row"><svg width="35" height="38" viewBox="0 0 34 36" aria-hidden="true"><path fill="#c6ff8e" d="M1 9 17 0l16 9-16 9z"/><path fill="#83d49f" d="M1 12l14 8v16L1 28z"/><path fill="#539d88" d="M19 20l14-8v16l-14 8z"/><path fill="#132323" d="M5 19l6 3.5v7L5 26z"/></svg><b>Blockport</b></div><span id="arch">СТАНЦИЯ　/　JAVA</span></header>
+<main>
+<section class="hero">
+<canvas width="360" height="100" id="land"></canvas><div class="fade"></div>
+<div class="badge" id="badge">Подключение</div>
+<h1>Мой сервер</h1><p id="status" role="status">Получаю данные со Станции…</p>
+<div class="row"><button id="go" class="primary" disabled>▶　Запустить</button><button id="folder" class="quiet">▱　Папка сервера</button></div></section>
+<div id="error" class="strip" role="alert" hidden></div>
+<div class="stats">
+<div class="stat"><span>Свободно ОЗУ</span><b id="ram">—</b><progress id="meter" value="0" max="100"></progress></div>
+<div class="stat"><span>Свободно на диске</span><b id="disk">—</b></div>
+<div class="stat"><span>Память сервера</span><b id="rss">—</b></div>
+<div class="stat"><span>Время работы</span><b id="uptime">—</b></div>
+</div>
+<div class="guides" aria-label="Помощники">
+<button id="tune" disabled><b>01</b>Подобрать настройки<small id="profile">Проверяю память…</small></button>
+<button id="walk" disabled><b>02</b><span id="step">Помочь с запуском</span><small id="next">Подскажу, что нажать</small></button>
+<button id="doctor" disabled><b>03</b>Проверить состояние<small>Память, место и журнал</small></button></div>
+<p id="hint" hidden role="status"></p>
+<nav id="tabs"><button class="on">Сервер</button><button>Файлы</button><button>Журнал</button><button>Инструкция</button></nav>
+<section id="pages">
+<div class="grid">
+<div class="card">
+<div class="bar"><h2>Параметры мира</h2><button class="plain" id="update">↻ Обновить версии</button></div>
+<div class="fields">
+<label>Версия Minecraft<select id="version"></select></label>
+<label>Память Java<select id="heap"></select></label>
+<label>Тип мира<select id="flat"><option value="yes">Плоский</option><option value="no">Обычный</option></select></label>
+<label>Режим<select id="mode"><option value="survival">Выживание</option><option value="creative">Творческий</option><option value="adventure">Приключение</option></select></label>
+<label>Максимум игроков<select id="players"></select></label>
+<label>Дальность обзора<select id="view"></select></label>
+<label>Сложность<select id="difficulty"><option value="peaceful">Мирная</option><option value="easy">Лёгкая</option><option value="normal">Нормальная</option><option value="hard">Сложная</option></select></label>
+<label class="check"><input type="checkbox" id="pvp">Урон между игроками</label>
+<label class="full">Белый список · ники Java Edition<input id="users" maxlength="150" placeholder="Например, Alex_01, Steve_02" autocomplete="off"></label>
+</div>
+<p class="hint">Только эти игроки смогут войти. Проверка аккаунтов включена. Состав списка заменяется при каждом запуске.</p>
+<div class="row tools"><button class="primary" id="run">▶　Запустить</button><button id="test">Тест без запуска</button></div></div>
+<div class="stack">
+<div class="card"><div class="bar"><h2>Подключение</h2><span class="tag">Домашняя сеть</span></div>
+<button class="code" id="copy"><span id="addr">…</span><small>Копировать</small></button>
+<p>Откройте «Сетевая игра» → «Прямое подключение». Версия клиента должна совпадать с сервером.</p>
+<h3 class="line" id="rec">Рекомендации</h3><p id="advice"></p><button id="auto">Применить лёгкий профиль</button></div>
+<div class="card"><h3>Освободить ресурсы</h3><p>До старта можно приостановить активацию Джарвиса и Алису в панели Станции с расширением Blockport.</p>
+<a id="voice" target="_blank" rel="noopener noreferrer">Открыть настройки голоса ↗</a><p class="sub">На стандартном ядре пользуйтесь разделом «Алиса и Джарвис». Возвращайте настройки вручную.</p></div>
+</div></div>
+<div class="card" hidden><div class="bar"><h2 id="path">Папка сервера</h2><button id="reload">Обновить</button></div>
+<p>Файлы хранятся на Станции. Здесь можно посмотреть содержимое корня и скачать копию мира.</p>
+<div id="files"></div><div class="row tools"><button id="backup">Создать копию мира</button><button id="export" hidden>Скачать .tar.gz</button></div><p>Создавайте копию только после остановки. Новая копия заменит предыдущую для выбранной версии. Сохраните её до удаления плагина.</p></div>
+<div class="card" hidden><div class="bar"><h2>Журнал сервера</h2><div class="row"><button id="save">Сохранить мир</button><button id="list">Игроки</button></div></div><pre id="log"></pre><small>Последние 60 строк. Журнал может содержать адреса игроков. Не публикуйте его целиком.</small></div>
+<div class="card" hidden><h2>Первый мир на Станции</h2>
+<details open><summary>01　Как запустить</summary><p>Выберите стабильную версию, нажмите «Подготовить» и дождитесь проверки Java. Затем добавьте свой ник и нажмите «Запустить». Прочитайте и примите EULA. Пока в журнале нет строки Done и подтверждения белого списка, подключаться рано. Первый запуск может занять несколько минут.</p></details>
+<details><summary>02　Как сэкономить память</summary><p>Для 1 ГБ лучше начать с 1.12.2, плоского мира, одного игрока и дальности 2–3 чанка. Используйте автолимит Java. Более новые релизы могут не поместиться в память. На слабом устройстве остановите воспроизведение и временно отключите неиспользуемые плагины. Кнопка в расширенном ядре временно приостанавливает активацию Джарвиса, а по выбору и Алису. Не выключайте сам Blockport во время игры.</p></details>
+<details><summary>03　Какие моды установить</summary><p>Это официальный Vanilla-сервер. Для входа никакие моды не нужны. Для повышения FPS на компьютере можно установить <a href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener">Fabric Loader</a> для той же версии клиента и <a href="https://modrinth.com/mod/sodium" target="_blank" rel="noopener">Sodium</a> для Fabric. В папку mods клиента положите только совместимые файлы и указанные авторами зависимости. Они не ускоряют процессор колонки. Серверные моды, Forge, плагины Paper и загрузка исполняемых файлов здесь не поддерживаются.</p></details>
+<details><summary>04　Файлы и перенос мира</summary><p>Остановите сервер. В разделе «Файлы» создайте копию и скачайте её. Внутри находится папка world. Для переноса на другой Java-сервер распакуйте её в отдельную папку выключенного сервера с такой же версией. Не заменяйте существующий мир без резервной копии. Тип генерации выбирается при создании мира. Версии разделены, автоматической конвертации нет.</p></details>
+<details><summary>05　Не получается войти</summary><p>Нужен клиент Java Edition с действующим аккаунтом. Bedrock не подключается. Проверьте одну домашнюю сеть без изоляции клиентов, версию, ник, интернет для авторизации и статус в журнале. Перенаправлять порты роутера не требуется. Если сессия панели истекла, откройте новую ссылку через YaJarvis.</p></details>
+<p>Неофициальное приложение для управления сервером. Не связано с Mojang или Microsoft. <a href="https://www.minecraft.net/eula" target="_blank" rel="noopener">Условия Minecraft ↗</a></p></div>
+</section>
+<footer>Blockport　/　1.0.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<dialog id="terms"><h2>Перед первым запуском</h2><p>Согласие сохранится на этой Станции. Вы можете изучить <a href="https://www.minecraft.net/eula" target="_blank" rel="noopener">лицензионное соглашение Minecraft</a> до запуска.</p>
+<label class="check"><input id="accept" type="checkbox">Я принимаю условия EULA Minecraft</label>
+<div class="row tools"><button id="cancel">Отмена</button><button id="agree" class="primary" disabled>Принять и запустить</button></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function art(){
+ const c=$('land').getContext('2d');let seed=82;
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.floor(x),Math.floor(y),w,h)}
+ const g=c.createLinearGradient(0,0,0,100);
+ ['#28435d','#547982','#f4be82','#355f5c'].forEach((col,i)=>g.addColorStop([0,.36,.65,1][i],col));
+ box(0,0,360,100,g);
+ for(let i=0;i<60;i++)box(rand()*360,rand()*30,1,1,'#cfe8d999');
+ for(let i=0;i<12;i++){let x=rand()*360,y=15+rand()*40;for(let j=0;j<4;j++)box(x+j*6,y+rand()*4,7+rand()*14|0,2,'#ffd7af35')}
+ box(251,20,24,24,'#ffd88321');box(254,23,18,18,'#ffecb6');box(256,25,14,14,'#fff6d2');
+ function mountain(x,y,w,col,shadow,snow){
+ for(let i=0;i<w;i++){
+ const j=i*2,b=2+Math.floor(i*.82);
+ box(x-b,y+j,2*b,2,col);box(x-b/4,y+j,Math.ceil(b*1.25),2,shadow);
+ if(snow&&i+rand()*4<9){box(x-b,y+j,2*b,2,'#b9d1c8');box(x,y+j,b,2,'#8daeb5')}
+ }}
+ mountain(201,26,34,'#577980','#396576',true);mountain(227,35,27,'#65857f','#45696c',true);mountain(300,32,28,'#597b75','#376066',true);mountain(330,19,37,'#497176','#33515c',true);
+ for(let x=0;x<360;x+=3){let y=53+Math.sin(x/12)*5+Math.cos(x/21)*6+rand()*3; box(x,y,3,60,'#2d5958')}
+ box(0,70,360,30,'#518080');
+ for(let i=0;i<180;i++)box(100+rand()*260,70+rand()*30,rand()*9|0,1,'#a8cba644');
+ for(let i=0;i<40;i++)box(253+rand()*18,70+rand()*16,rand()*10|0,1,'#efca8590');
+ function tree(x,y,h,col){
+  box(x-1,y-h,2,h,'#343c37');
+  for(let j=0;j<4;j++){let w=(j+2)*h/19|0;box(x-w,y-h+j*h*.17,w*2+1,Math.ceil(h*.22),col);box(x,y-h+j*h*.17,w+1,Math.ceil(h*.22),'#0c282966')}
+ }
+ for(let x=170;x<360;x+=5)if(x<244||x>273)tree(x,70,6+rand()*13,'#244948');
+ function bank(x,width,yy){
+ for(let i=x;i<x+width;i+=5){
+  const y=yy+Math.sin(i/15)*4+rand()*2|0;
+  box(i,y,5,50,'#193b36');box(i,y,5,3,'#779859');box(i,y+3,5,4,'#465b3f');if(rand()>.5)box(i,y+8,5,4,'#254338')
+ }}
+ bank(271,90,75);bank(123,97,82);bank(302,61,87);
+ tree(346,78,42,'#173837');tree(329,76,29,'#275448');tree(220,82,27,'#234941');
+ box(285,61,31,14,'#865634');box(305,61,11,14,'#573e2d');box(308,49,4,10,'#4e4c47');
+ for(let i=0;i<6;i++)box(310+Math.floor(i/2)*3,44-i*4,4,3,'#c8daca77');
+ for(let j=0;j<7;j++){box(282+j*2,61-j*2,37-j*4,2,'#333838');box(282+j*2,61-j*2,16-j*2,2,'#874d37')}
+ for(let j=0;j<3;j++){box(288+j*10,66,5,5,'#ffcd70');box(290+j*10,66,1,5,'#a36b40')}
+ box(294,67,4,8,'#412f29');box(284,75,31,2,'#9b8754');
+ for(let j=0;j<6;j++)box(292+j*2,78+j*2,8,2,'#a99059');
+ tree(323,83,28,'#153e35');tree(353,100,47,'#102b28');tree(198,95,42,'#193a32');
+}
+art();
+let key=location.hash.slice(1)||sessionStorage.getItem('access');
+if(location.hash){history.replaceState(null,'','/');sessionStorage.setItem('access',key)}
+const voice=new URL('http://'+location.hostname+':8080/plugins/blockport');$('voice').href=voice;
+let state=null,lock=false,page=0,last='',chosen='',offline=false;
+const mb=n=>n>=1024?(n/1024).toFixed(1)+' ГБ':n+' МБ';
+const settings=['players','view','mode','difficulty','heap','flat','users','pvp'];
+function msg(s){$('error').hidden=!s;$('error').textContent=s||''}
+async function call(op,extra={}){
+ let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Blockport':key||''},body:JSON.stringify({op,version:$('version').value||'1.12.2',...extra}),signal:AbortSignal.timeout(14000)});
+ if(r.status===401)throw Error('Откройте свежую ссылку в плагине Blockport через панель Джарвиса.');
+ if(!r.ok)throw Error('Нет ответа от плагина. Проверьте подключение.');
+ if(op==='export')return r.blob();
+ const b=await r.json();if(b.error)throw Error(b.error);return b
+}
+function opts(id,list){const e=$(id);e.replaceChildren();for(const [name,value] of list)e.add(new Option(name,value))}
+function setup(){
+ const low=state.total<1400;
+ opts('players',Array.from({length:low?2:8},(_,i)=>[i+1,i+1]));
+ opts('view',Array.from({length:low?3:7},(_,i)=>[i+2,i+2]));
+ opts('heap',[['Авто',0],...[320,384,512,768,1024,1280,1536].filter(n=>n<state.total-304).map(n=>[n+' МБ',n])]);
+ $('view').value=low?'2':'3';$('players').value=low?'1':'2';
+}
+let folderPath='';
+function selectVersion(){
+ if(chosen&&chosen!==$('version').value)$('hint').hidden=true;
+ folderPath='';
+ chosen=$('version').value;
+ let saved={};try{saved=JSON.parse(localStorage.getItem('bp-'+chosen)||'{}')}catch{}
+ setup();$('pvp').checked=false;
+ for(let id of ['flat','mode','difficulty'])$(id).selectedIndex=0;
+ $('users').value='';
+ for(let k of settings)if(saved[k]!==undefined){if(k==='pvp')$(k).checked=saved[k];else $(k).value=saved[k]}
+ localStorage.setItem('bp-ver',chosen);
+ paint();if(page===1)readFiles()
+}
+function save(){const o={};for(const k of settings)o[k]=k==='pvp'?$(k).checked:$(k).value;localStorage.setItem('bp-'+chosen,JSON.stringify(o));return o}
+async function versions(){
+ const {versions}=await call('catalog');
+ const list=Array.from(new Set([...versions,...state.installed]));
+ const v=state.phase!=='idle'?state.version:chosen||localStorage.getItem('bp-ver')||(state.total<1400?'1.12.2':state.installed[0]||'1.20.4');
+ opts('version',list.map(n=>[n+(state.installed.includes(n)?'  ·  установлена':''),n]));$('version').value=list.includes(v)?v:list.at(-1);selectVersion()
+}
+function paint(){
+ const d=state;if(!d)return;
+ const active=d.phase!=='idle',ready=d.installed.includes(chosen),online=d.phase==='online',busy=d.phase==='busy',end=d.phase==='stopping';
+ $('tune').disabled=active||lock||offline;
+ $('walk').disabled=lock||offline;
+ $('doctor').disabled=false;
+ $('profile').textContent=d.total<1400?'1.12.2 · один игрок · плоский мир':'1.20.4 · два игрока · плоский мир';
+ $('step').textContent=online?'Как войти в игру':active?'Что происходит?':!ready?'Подготовить '+chosen:!$('users').value.trim()?'Добавить свой ник':'Запустить '+chosen;
+ $('next').textContent=online?'Показать адрес для подключения':active?'Посмотреть ход работы':!ready?'Скачать Java и сервер':!$('users').value.trim()?'Впишите имя из Java Edition':'Открыть мир для белого списка';
+ $('arch').textContent=d.arch.toUpperCase()+'　/　'+d.cores+' CPU　/　'+mb(d.total);
+ $('badge').className='badge '+(online?'online':active?'busy':'');
+ $('badge').textContent=({idle:'Остановлен',busy:'Подготовка',online:'В сети',stopping:'Остановка',starting:'Запускается'}[d.phase]||'Нет связи')+'　·　'+(active?d.version:chosen);
+ $('status').textContent=d.msg;
+ $('copy').disabled=!online;$('addr').textContent=online?d.ip+':25565':'После запуска';$('ram').textContent=mb(d.available);$('meter').value=d.available/d.total*100;
+ $('disk').textContent=mb(d.disk);$('rss').textContent=d.rss?mb(d.rss):'—';
+ $('uptime').textContent=d.age==null?'—':[Math.floor(d.age/3600),Math.floor(d.age/60)%60,d.age%60].map(n=>String(n).padStart(2,'0')).join(':');
+ for(const k of [...settings,'version','update','auto'])$(k).disabled=lock||active;
+ for(const id of ['go','run']){
+  $(id).disabled=lock||end||offline;
+  $(id).textContent=end?'Сохранение…':busy?'Отменить':active?'■　Остановить':ready?'▶　Запустить':'↓　Подготовить';
+  $(id).className=active?'stop':'primary'
+ }
+ $('test').disabled=lock||active||!ready;$('backup').disabled=lock||active||!ready;
+ $('save').disabled=$('list').disabled=!online||lock;
+ $('rec').textContent=active?'Станция работает':('Автолимит Java · '+d.maxheap+' МБ');
+ $('advice').textContent=(!active&&d.maxheap<320)?'Нужно 624 МБ доступной памяти. Остановите музыку и ненужные плагины.':
+ d.total<1400?'Для этой Станции рекомендуем 1.12.2, плоский мир и одного игрока. Современные версии могут не запуститься.':'Начните с двух игроков и трёх чанков. Лимит Java зависит от свободной памяти.';
+ let log=d.log.join('\n')||'Здесь появятся сообщения Java и сервера.';
+ if($('log').textContent!==log){$('log').textContent=log;$('log').scrollTop=$('log').scrollHeight}
+}
+async function poll(){
+ try{
+  state=await call('status');if(offline)msg('');offline=false;
+  if(!chosen||last==='busy'&&state.phase==='idle'||state.phase!=='idle'&&state.version&&chosen!==state.version)await versions();
+  if(last!==state.phase&&page===1)await readFiles();last=state.phase;paint()
+ }catch(e){offline=true;$('walk').disabled=$('tune').disabled=true;msg(e.message);$('badge').textContent='Нет связи';$('go').disabled=$('run').disabled=true}
+}
+async function act(op,extra={}){
+ if(lock)return;lock=true;msg('');paint();
+ try{await call(op,extra);await poll()}catch(e){msg(e.message)}finally{lock=false;paint()}
+}
+async function readFiles(){
+ try{const d=await call('files',{path:folderPath});$('path').textContent='Сервер / '+chosen+(folderPath?' / '+folderPath:'');
+ const entries=d.entries.sort((a,b)=>Number(b.dir)-Number(a.dir)||a.name.localeCompare(b.name));$('files').replaceChildren();
+ if(!entries.length)$('files').textContent=folderPath?'Здесь пока пусто.':'Папка мира появится после запуска.';
+ if(folderPath){const back=document.createElement('button');back.textContent='↑ На уровень выше';back.onclick=()=>{folderPath=folderPath.split('/').slice(0,-1).join('/');readFiles()};$('files').prepend(back)}
+ for(const f of entries){
+  let r=document.createElement('div'),b=document.createElement(f.dir?'button':'span');r.className='bar file';r.textContent=(f.dir?'▰　':'▤　')+f.name;b.textContent=f.dir?'Открыть →':Math.ceil(f.size/1024)+' КБ';if(f.dir)b.onclick=()=>{folderPath+=(folderPath?'/':'')+f.name;readFiles()};r.append(b);$('files').append(r)
+ }
+ $('export').hidden=!d.backup;$('export').textContent='Скачать · '+Math.ceil(d.backup/1048576)+' МБ'
+ }catch(e){msg(e.message)}
+}
+function tab(i){page=i;[...$('tabs').children].forEach((b,j)=>{b.classList.toggle('on',i===j);$('pages').children[j].hidden=j!==i});if(i===1)readFiles()}
+[...$('tabs').children].forEach((b,i)=>b.onclick=()=>tab(i));
+$('folder').onclick=()=>{tab(1);$('tabs').scrollIntoView({behavior:'smooth'})};
+$('reload').onclick=readFiles;$('version').onchange=selectVersion;
+for(const k of settings)$(k).onchange=save;
+$('auto').onclick=()=>{$('players').value='1';$('view').value='2';$('heap').value='0';$('flat').value='yes';$('difficulty').value='peaceful';$('pvp').checked=false;save()};
+$('copy').onclick=async()=>{try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText($('addr').textContent);$('copy').lastElementChild.textContent='Готово'}catch{const r=document.createRange();r.selectNodeContents($('addr'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').lastElementChild.textContent='Ctrl+C'}};
+$('test').onclick=()=>act('check');$('update').onclick=()=>act('refresh');
+$('save').onclick=()=>act('save-all');$('list').onclick=()=>act('list');
+$('backup').onclick=()=>{if($('export').hidden||confirm('Заменить предыдущую копию этого мира?'))act('backup')};
+$('export').onclick=async()=>{try{const blob=await call('export');const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='world-'+chosen+'.tar.gz';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}catch(e){msg(e.message)}};
+function start(eula){
+ const o=save();
+ return act('start',{...o,heap:+o.heap,players:+o.players,view:+o.view,flat:o.flat==='yes',eula})
+}
+function go(){
+ if(state.phase!=='idle'){if(state.phase==='busy'||confirm('Сохранить мир и остановить сервер?'))act('stop');return}
+ if(!state.installed.includes(chosen))return act('prepare');
+ if(!/^[a-zA-Z0-9_]{3,16}(\s*,\s*[a-zA-Z0-9_]{3,16}){0,7}$/.test($('users').value.trim())){msg('Укажите от 1 до 8 ников Java Edition через запятую. Допустимы латинские буквы, цифры и подчёркивание.');tab(0);$('users').focus();return}
+ if(state.total<1400&&chosen!=='1.12.2'&&!confirm('На Миди с 1 ГБ версия 1.18.2 не смогла создать мир. Для лёгкого запуска отмените и нажмите 01. Всё равно попробовать?'))return;
+ if(state.accepted)return start(false);
+ $('accept').checked=false;$('agree').disabled=true;$('terms').showModal()
+}
+$('cancel').onclick=()=>$('terms').close();$('accept').onchange=()=>$('agree').disabled=!$('accept').checked;
+$('agree').onclick=()=>{if($('accept').checked){$('terms').close();start(true)}};
+function hint(t){$('hint').hidden=false;$('hint').textContent=t}
+$('users').oninput=paint;
+$('tune').onclick=()=>{
+ const low=state.total<1400, target=low?'1.12.2':'1.20.4';
+ if(![...$('version').options].some(o=>o.value===target))return hint('Обновите список версий и повторите.');
+ if(chosen!==target){save();$('version').value=target;selectVersion()}
+ $('auto').click();if(!low){$('players').value='2';$('view').value='3'}save();paint();tab(0);
+ hint('Настройки готовы. Нажмите кнопку 02. У каждой версии свой мир. Уже созданный ландшафт останется прежним.')
+};
+$('walk').onclick=()=>{
+ if(state.phase==='online')return hint('Откройте Minecraft Java Edition '+state.version+' в той же сети → Сетевая игра → Прямое подключение. Введите '+state.ip+':25565. Если вход закрыт, проверьте ник в журнале.');
+ if(state.phase!=='idle'){tab(2);return hint(state.msg+' · Подождите, пока изменится статус. Не выключайте Станцию.')}
+ if(!state.installed.includes(chosen)){hint('После загрузки ещё раз нажмите 02.');return go()}
+ if(!$('users').value.trim()){tab(0);hint('Введите ник из игры и нажмите «Запустить». Имена друзей можно добавить через запятую.');$('users').focus();return}
+ go()
+};
+$('doctor').onclick=()=>{
+ const d=state,l=d.msg+' '+d.log.slice(-20).join(' ');
+ if(offline)return hint('Заново откройте панель через YaJarvis и проверьте Wi-Fi.');
+ if(d.disk<(d.installed.includes(chosen)?360:521))return hint('Мало места. Освободите хранилище Станции и повторите.');
+ if(/OutOfMemory|heap space|недостаточно памяти/i.test(l)||d.phase==='idle'&&d.maxheap<320)return hint('Не хватает памяти. Остановите музыку, приостановите голос и нажмите 01. Если памяти всё ещё мало, не запускайте сервер.');
+ if(/failed to bind|address already in use/i.test(l))return hint('Порт 25565 занят. Остановите второй сервер перед запуском.');
+ if(/unknownhost|timed out|failed to verify|could not resolve|не удалось скачать/i.test(l))return hint('Проверьте интернет на колонке и доступ к серверам Mojang.');
+ if(/does not exist|could not add|unknown player/i.test(l))return hint('Сервер не нашёл профиль. Сверьте ник с именем в Java Edition.');
+ if(d.phase==='online')return hint('Сервер запущен. Для подключения нажмите 02. Свободно '+mb(d.available)+' памяти.');
+ tab(2);hint(d.msg+' · '+(d.phase!=='idle'?'Слежу за запуском и остановкой в журнале.':d.installed.includes(chosen)?'Для проверки Java нажмите «Тест без запуска» на вкладке сервера.':'Нажмите 02 для установки.'))
+};
+$('go').onclick=$('run').onclick=go;
+(async function cycle(){await poll();setTimeout(cycle,state?.phase==='idle'?4500:1800)})();
+</script></html>
