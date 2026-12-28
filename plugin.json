@@ -1,7 +1,7 @@
 {
   "id": "blockport",
   "name": "CraftNet",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "author": "YTBobr",
   "homepage": "https://github.com/YTBobr/yajarvis-plugin-blockport",
   "description": "Свой мир Minecraft Java Edition для одного или двух игроков на Яндекс Станции. Выберите ники с телефона, а CraftNet подготовит сервер и подскажет, как подключиться.",

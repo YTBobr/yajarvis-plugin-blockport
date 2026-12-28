@@ -15,7 +15,7 @@ try{
  $w.Write('{"pack":{"pack_format":3,"description":"CraftNet Lite 8x - local use"}}')
  $w.Dispose()
  foreach($entry in $src.Entries){
-  if($entry.FullName -notmatch '^assets/minecraft/textures/(items|blocks|entity(?:/[a-z0-9_]+)*)/[a-z0-9_]+\.png(\.mcmeta)?$'){continue}
+  if($entry.FullName -notmatch '^assets/minecraft/textures/(blocks|entity(?:/[a-z0-9_]+)*)/[a-z0-9_]+\.png(\.mcmeta)?$'){continue}
   $stream=$entry.Open()
   try{
    if($entry.FullName.EndsWith('.mcmeta')){

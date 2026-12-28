@@ -34,6 +34,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 .two,.timebar{display:flex;gap:14px;justify-content:space-between}.two label{flex:1;min-width:0}.two input{display:block;width:100%;margin-top:5px}.timebar{margin:18px 4px 0;color:#c6d6ee;font-size:14px;align-items:center}.timebar b{font-variant-numeric:tabular-nums;color:#fff}.stats{margin-top:13px}#duo{padding:18px;border-radius:20px;background:#202e41;margin:18px 0}#duo .check{margin:16px 0 6px}#duoError{color:#ffb29f;margin:6px 0 0}#duoError:empty{display:none}#duomsg{overflow-wrap:anywhere}#duogame{color:#c3e8ff}#copyDuo{margin-bottom:14px}
 @media(max-width:620px){.timebar{font-size:12px;gap:5px}.timebar span:last-child{text-align:right}.two{flex-direction:column}#duo{padding:13px}#duo .check{align-items:flex-start}#duo .check input{flex-shrink:0}#remote .row button{flex-wrap:wrap}header b{font-size:18px}}
 .liteBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:15px 20px;background:linear-gradient(110deg,#163d41,#1a293e);border:1px solid #40757977;border-radius:20px}.liteBar strong,.liteBar small{display:block}.liteBar strong{color:#b2f6de;font-size:17px}.liteBar small{color:#b7d3dd}.liteBar .row{flex-wrap:wrap}#removeJar{color:#ffb39e}#liteLabel{align-items:center}#liteGuide,#liteInfo{max-height:85dvh;overflow:auto}#deleteDialog .check{align-items:flex-start}#deleteDialog input{flex-shrink:0}@media(max-width:550px){.liteBar{padding:14px}.liteBar button{padding:10px 12px;font-size:13px;min-height:44px}.liteBar .row{gap:7px}dialog{padding:18px}}
+.helpers{margin:12px 0;color:#bfd1e5}.helpers summary{padding:10px 4px;cursor:pointer}.helpers .guides{margin-top:8px}#duoView{display:block;width:100%;margin:7px 0 0}.helpers summary:focus-visible{outline:2px solid #a8e7c2}
 </style>
 <header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" aria-hidden="true" viewBox="0 0 64 64">
 <path fill="#86e4ff" d="M3 22 30 35v26L7 50q-4-2-4-7z"/>
@@ -64,11 +65,11 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div class="stat"><span>Сервер работает</span><b id="uptime">00:00:00</b></div>
 </div>
 <div class="liteBar"><div><strong>CraftNet Lite</strong><small>Java 1.12.2 · для слабых Станций</small></div><div class="row"><button id="howLite">Как работает</button><button class="primary" id="liteOpen" disabled>Установить Lite</button></div></div>
-<div class="guides" aria-label="Помощники">
+<details class="helpers"><summary>Помощь с настройкой</summary><div class="guides" aria-label="Помощники">
 <button id="tune" disabled><b>01</b>Подобрать настройки<small id="profile">Проверяю память…</small></button>
 <button id="walk" disabled><b>02</b><span id="step">Помочь с запуском</span><small id="next">Подскажу, что нажать</small></button>
 <button id="doctor" disabled><b>03</b>Проверить состояние<small>Память, место и журнал</small></button></div>
-<p id="hint" hidden role="status"></p>
+</details><p id="hint" hidden role="status"></p>
 <nav id="tabs"><button class="on">Сервер</button><button>Файлы</button><button>Журнал</button><button>Инструкция</button><button>Игра с другом</button><button>Создатель</button><button>Моды</button></nav>
 <section id="pages">
 <div class="grid">
@@ -111,7 +112,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div class="bar"><h2>Игра с другом</h2><span class="tag">Tailscale</span></div>
 <form id="duo">
 <h3>Собрать мир для двоих</h3>
-<p id="duostatus"></p>
+<p id="duostatus"></p><label>Дальность сервера<select id="duoView"><option value="2">2 чанка · минимум нагрузки</option><option value="3" selected>3 чанка · рекомендую</option><option value="4">4 чанка · больше нагрузка</option></select></label><p>Если игра тормозит, остановите сервер и выберите 2 чанка. На слабых Станциях 4 чанка могут не запуститься.</p>
 <div class="two"><label>Ваш ник<input id="ownerNick" placeholder="Например, Alex_01" required pattern="[A-Za-z0-9_]{3,16}" maxlength="16" autocapitalize="off" spellcheck="false"></label><label>Ник друга<input id="friendNick" placeholder="Например, Steve_02" required pattern="[A-Za-z0-9_]{3,16}" maxlength="16" autocapitalize="off" spellcheck="false"></label></div>
 <label class="check"><input type="checkbox" id="shareDuo">Подключить Tailscale для игры через интернет</label>
 <p>Без галочки оба игрока должны быть в одной домашней сети. С галочкой Станция после запуска подключит игровой порт к вашей сети Tailscale. Для первого входа потребуется авторизация.</p>
@@ -137,16 +138,16 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div><b class="avatar" aria-hidden="true">YT</b><div><h3>YTBobr</h3><span>Автор проекта</span></div></div>
 <div><b class="avatar ai" aria-hidden="true">✦</b><div><h3>ChatGPT</h3><span>Помощь с кодом и дизайном</span></div></div>
 </div>
-<p>CraftNet 1.8.0 · Сервер Java Edition на вашей Станции</p>
+<p>CraftNet 1.9.0 · Сервер Java Edition на вашей Станции</p>
 <div class="row"><a href="https://github.com/YTBobr/yajarvis-plugin-blockport" target="_blank" rel="noopener noreferrer">Проект на GitHub ↗</a><a href="https://github.com/YTBobr/yajarvis-plugin-blockport/releases/latest" target="_blank" rel="noopener noreferrer">Обновления ↗</a></div>
 </div>
 <div class="card" hidden id="mods"><h2>CraftNet Lite · Forge 1.12.2</h2><p>Моды работают на игровом компьютере. Подключайтесь к обычному серверу Java 1.12.2 на Станции.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/betterchunkculling/version/tvNUYLi5">Better Chunk Culling</a> уменьшает отрисовку скрытых чанков. Требуется <a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/mixinbooter/version/Sxi2Z9wV">MixinBooter</a>.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/better-ping-display/version/rUWL8L6x">Better Ping Display</a> показывает пинг в миллисекундах по Tab. Для игры дома используйте домашний адрес без туннеля.</p>
-<h3>Как добавить мод</h3><p>Prism Launcher → CraftNet Lite → Изменить → Моды → Скачать моды. Выбирайте клиентские моды для Forge 1.12.2. Перезапустите игру. Чтобы отключить мод, снимите галочку. Не загружайте JAR на Станцию.</p>
+<p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/vintagefix/version/CutuuVKA">VintageFix</a> снижает использование памяти и ускоряет загрузку. Уже добавлен в профиль CraftNet Lite. Не используйте его вместе с OptiFine.</p><h3>Как добавить мод</h3><p>Prism Launcher → CraftNet Lite → Изменить → Моды → Скачать моды. Выбирайте клиентские моды для Forge 1.12.2. Перезапустите игру. Чтобы отключить мод, снимите галочку. Не загружайте JAR на Станцию.</p>
 <button id="ping">Измерить отклик панели</button><p id="pingText" role="status"></p><p>В «Журнале» можно отправлять сообщения в игровой чат. В Lite оставлена выбранная сложность. Для экономии ресурсов на клиенте выберите быструю графику, 4 чанка, минимум частиц и отключите шейдеры.</p></div>
 </section>
-<footer>CraftNet　/　1.8.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<footer>CraftNet　/　1.9.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
 <div role="tooltip" id="tip" hidden><strong id="plan"></strong><span id="details"></span></div>
 <dialog id="liteInfo">
 <div class="bar"><h2>CraftNet Lite</h2><span class="tag">Java 1.12.2</span></div>
@@ -315,7 +316,7 @@ $('duo').onsubmit=e=>{
  if(state.available<624)return fail('Освободите ещё '+(624-state.available)+' МБ памяти и попробуйте снова.');
  if(state.disk<(state.installed.includes(target)?360:521))return fail('Освободите место на Станции.');
  if(![...$('version').options].some(o=>o.value===target))return fail('Обновите список версий.');
- fail('');quick={target,users:first+', '+second,players:2,view:2,duo:true,share:$('shareDuo').checked};proceed()
+ fail('');quick={target,users:first+', '+second,players:2,view:Number($('duoView').value),duo:true,share:$('shareDuo').checked};proceed()
 };
 $('copyDuo').onclick=async()=>{
  const address=$('copyDuo').dataset.address;if(!address)return;
@@ -326,7 +327,7 @@ function showDuo(d,active,online,ip,link){
  const target=recommendation(d);
  $('duo').hidden=active;
  $('createDuo').disabled=active||offline||lock;
- $('duostatus').textContent='Java Edition '+target+' · два места · плоский мир · обзор 2 чанка. Оба ника попадут в белый список этой версии. Для двух игроков нужно 624 МБ доступной памяти.';
+ $('duostatus').textContent='Java Edition '+target+' · два места · плоский мир · обзор выбран в списке. Оба ника попадут в белый список этой версии. Для двух игроков нужно 624 МБ доступной памяти.';
  $('duogame').textContent=online?'В одной сети используйте '+d.ip+':25565 · Java Edition '+d.version:active?d.msg:'';
  const addr=online?(ip?link+':25565':!link?d.ip+':25565':''):'';
  if($('copyDuo').dataset.address!==addr)$('duomsg').textContent='';
@@ -409,7 +410,7 @@ function paint(){
  $('liteOpen').disabled=lock||active||offline;
  $('liteOpen').textContent=d.installed.includes('1.12.2')?'Включить Lite':'Установить Lite';
  $('removeJar').disabled=lock||active||offline||!ready;
- if(liteOn())for(const k of ['flat','view','heap','pvp'])$(k).disabled=true;
+ if(liteOn())for(const k of ['flat','heap','pvp'])$(k).disabled=true;
  $('test').disabled=lock||active||!ready;$('backup').disabled=lock||active||offline;
  $('save').disabled=$('list').disabled=!online||lock;
  let cap=chosen==='1.12.2'?($('players').value==='2'?d.duoheap??d.maxheap:d.lightheap??d.maxheap):d.maxheap;
@@ -527,7 +528,7 @@ function launchQuick(eula){
  quick=null;
  if(chosen!==target){save();$('version').value=target;selectVersion()}
  $('auto').click();if(target==='1.12.2'&&(state.available<624||state.arch==='armv7'||['lite','lite2','mini1','mini2','street'].includes(state.device)))$('liteMode').checked=true;$('mode').value='survival';$('players').value=String(players);$('view').value=String(view);$('users').value=users;
- const options=save();
+ if(duo)$('view').value=String(view);const options=save();
  tab(duo?4:0);$('hint').hidden=true;
  return act('quick',{...options,lite:liteOn(),version:target,users,players,view,flat:true,heap:0,eula,share})
 }
