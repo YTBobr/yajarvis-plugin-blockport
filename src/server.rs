@@ -178,13 +178,9 @@ pub fn limit_heap(id: &str, v: &str, players: u64, cap: u64) -> u64 {
     }
 }
 pub fn allowed_console(line: &str) -> bool {
-    matches!(line, "list" | "save-all")
-        || line.strip_prefix("say ").is_some_and(|text| {
-            !text.trim().is_empty()
-                && text.chars().count() <= 160
-                && !text.chars().any(|c| c.is_control() || c == '@')
-        })
+    !line.trim().is_empty() && line.chars().count() <= 200 && !line.chars().any(|c| c.is_control())
 }
+
 fn config(q: &Value, ip: Ipv4Addr, small: bool) -> Result<String> {
     let mode = match q["mode"].as_str() {
         Some("creative") => "creative",

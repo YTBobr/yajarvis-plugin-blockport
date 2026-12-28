@@ -256,6 +256,22 @@ fn dispatch(s: Port, q: Value) -> Result<Value> {
         }
         "catalog" => return runtime::catalog(),
         "files" => return server::files(runtime::id(&q)?, q["path"].as_str().unwrap_or("")),
+        "console" => {
+            let line = q["text"]
+                .as_str()
+                .unwrap_or("")
+                .trim()
+                .trim_start_matches('/');
+            ensure!(
+                server::allowed_console(line),
+                "Введите команду до 200 символов в одну строку"
+            );
+            if line == "stop" {
+                s.send("stop")?
+            } else {
+                s.send(line)?
+            }
+        }
         "chat" => {
             let line = format!("say {}", q["text"].as_str().unwrap_or("").trim());
             ensure!(

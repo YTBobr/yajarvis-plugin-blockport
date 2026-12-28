@@ -35,6 +35,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 @media(max-width:620px){.timebar{font-size:12px;gap:5px}.timebar span:last-child{text-align:right}.two{flex-direction:column}#duo{padding:13px}#duo .check{align-items:flex-start}#duo .check input{flex-shrink:0}#remote .row button{flex-wrap:wrap}header b{font-size:18px}}
 .liteBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:15px 20px;background:linear-gradient(110deg,#163d41,#1a293e);border:1px solid #40757977;border-radius:20px}.liteBar strong,.liteBar small{display:block}.liteBar strong{color:#b2f6de;font-size:17px}.liteBar small{color:#b7d3dd}.liteBar .row{flex-wrap:wrap}#removeJar{color:#ffb39e}#liteLabel{align-items:center}#liteGuide,#liteInfo{max-height:85dvh;overflow:auto}#deleteDialog .check{align-items:flex-start}#deleteDialog input{flex-shrink:0}@media(max-width:550px){.liteBar{padding:14px}.liteBar button{padding:10px 12px;font-size:13px;min-height:44px}.liteBar .row{gap:7px}dialog{padding:18px}}
 .helpers{margin:12px 0;color:#bfd1e5}.helpers summary{padding:10px 4px;cursor:pointer}.helpers .guides{margin-top:8px}#duoView{display:block;width:100%;margin:7px 0 0}.helpers summary:focus-visible{outline:2px solid #a8e7c2}
+.console-box{margin:18px 0;padding:16px;border:1px solid #42546a;border-radius:18px;background:#101722}.console-box code{color:#a7e4ff}.console-box select{width:100%;margin-top:5px}.modrow{padding:12px 0;border-bottom:1px solid #ffffff20}.modrow a{font-weight:700;color:#9ad5ff}.modrow p{margin:4px 0 0}@media(max-width:600px){#modForm{align-items:stretch;flex-direction:column}#modForm input,#modForm select{width:100%}}
 </style>
 <header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" aria-hidden="true" viewBox="0 0 64 64">
 <path fill="#86e4ff" d="M3 22 30 35v26L7 50q-4-2-4-7z"/>
@@ -100,7 +101,13 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div class="card" hidden><div class="bar"><h2 id="path">Папка сервера</h2><button id="reload">Обновить</button></div>
 <p>Файлы хранятся на Станции. Здесь можно посмотреть содержимое корня и скачать копию мира.</p>
 <div id="files"></div><div class="row tools"><button id="removeJar" disabled>Удалить файлы сервера</button><button id="backup">Создать копию мира</button><button id="export" hidden>Скачать .tar.gz</button></div><p>Создавайте копию только после остановки. Новая копия заменит предыдущую для выбранной версии. Сохраните её до удаления плагина.</p></div>
-<div class="card" hidden><div class="bar"><h2>Журнал сервера</h2><div class="row"><button id="save">Сохранить мир</button><button id="list">Игроки</button></div></div><form class="row tools" id="chatForm"><input style="flex:1;min-width:140px" maxlength="160" id="chatText" required placeholder="Сообщение игрокам"><button class="primary" id="sendChat" disabled>Отправить</button></form><pre id="log"></pre><small>Последние 60 строк. Журнал может содержать адреса игроков. Не публикуйте его целиком.</small></div>
+<div class="card" hidden><div class="bar"><h2>Журнал сервера</h2><div class="row"><button id="save">Сохранить мир</button><button id="list">Игроки</button></div></div><form class="row tools" id="chatForm"><input style="flex:1;min-width:140px" maxlength="160" id="chatText" required placeholder="Сообщение игрокам"><button class="primary" id="sendChat" disabled>Отправить</button></form><div class="console-box"><h3>Терминал сервера</h3><p>Команды выполняются сразу с правами сервера. Выберите игрока или всех, затем действие. Ответ появится в журнале.</p>
+<div class="two"><label>Игрок<select id="targetPlayer"><option value="@a">Все игроки</option></select></label>
+<label>Команда<select id="preset">
+<option value="gamemode creative">Творческий режим</option><option value="gamemode survival">Выживание</option><option value="gamemode adventure">Приключение</option><option value="time set day">Установить день</option><option value="time set night">Установить ночь</option><option value="weather clear">Очистить погоду</option><option value="weather rain">Включить дождь</option><option value="list">Показать игроков</option><option value="save-all">Сохранить мир</option></select></label></div>
+<p id="presetHelp"></p><div class="row tools"><button id="applyPreset" class="primary" disabled>Выполнить</button><button id="refreshPlayers" disabled>Обновить игроков</button></div>
+<form id="terminalForm" class="row tools"><input id="terminalText" style="flex:1;min-width:170px" maxlength="200" placeholder="Например, time set day" autocomplete="off" required><button id="terminalSend" disabled>Отправить</button></form>
+<p>Пример <code>time set day</code> установит день. Команда <code>gamemode creative Игрок</code> включит творческий режим игроку. Не вводите незнакомые команды.</p></div><pre id="log"></pre><small>Последние 60 строк. Журнал может содержать адреса игроков. Не публикуйте его целиком.</small></div>
 <div class="card" hidden><h2>Первый мир на Станции</h2>
 <details open><summary>01　Как запустить</summary><p>Выберите стабильную версию, нажмите «Подготовить» и дождитесь проверки Java. Затем добавьте свой ник и нажмите «Запустить». Прочитайте и примите EULA. Пока в журнале нет строки Done и подтверждения белого списка, подключаться рано. Первый запуск может занять несколько минут.</p></details>
 <details><summary>02　Как сэкономить память</summary><p>Для 1 ГБ лучше начать с 1.12.2, плоского мира, одного игрока и дальности 2–3 чанка. Используйте автолимит Java. Более новые релизы могут не поместиться в память. На слабом устройстве остановите воспроизведение и временно отключите неиспользуемые плагины. Кнопка в расширенном ядре временно приостанавливает активацию Джарвиса, а по выбору и Алису. Не выключайте сам CraftNet во время игры.</p></details>
@@ -138,16 +145,17 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div><b class="avatar" aria-hidden="true">YT</b><div><h3>YTBobr</h3><span>Автор проекта</span></div></div>
 <div><b class="avatar ai" aria-hidden="true">✦</b><div><h3>ChatGPT</h3><span>Помощь с кодом и дизайном</span></div></div>
 </div>
-<p>CraftNet 1.9.0 · Сервер Java Edition на вашей Станции</p>
+<p>CraftNet 2.0.0 · Сервер Java Edition на вашей Станции</p>
 <div class="row"><a href="https://github.com/YTBobr/yajarvis-plugin-blockport" target="_blank" rel="noopener noreferrer">Проект на GitHub ↗</a><a href="https://github.com/YTBobr/yajarvis-plugin-blockport/releases/latest" target="_blank" rel="noopener noreferrer">Обновления ↗</a></div>
 </div>
-<div class="card" hidden id="mods"><h2>CraftNet Lite · Forge 1.12.2</h2><p>Моды работают на игровом компьютере. Подключайтесь к обычному серверу Java 1.12.2 на Станции.</p>
+<div class="card" hidden id="mods"><h2>Поиск Modrinth</h2><p>Выберите версию вашего клиента. По умолчанию указана версия сервера. У клиента могут быть другие версии и загрузчики модов.</p>
+<form id="modForm" class="row tools"><label>Версия клиента<select id="modVersion"></select></label><label>Загрузчик<select id="modLoader"><option value="">Любой</option><option value="forge">Forge</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option></select></label><label>Поиск<input id="modQuery" maxlength="80" placeholder="Например, performance"></label><button class="primary">Найти моды</button></form><div id="modResult" aria-live="polite"></div><p><a id="modDirect" href="https://modrinth.com/mods" target="_blank" rel="noopener noreferrer">Открыть Modrinth ↗</a></p><h2>CraftNet Lite · Forge 1.12.2</h2><p>Моды работают на игровом компьютере. Подключайтесь к обычному серверу Java 1.12.2 на Станции.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/betterchunkculling/version/tvNUYLi5">Better Chunk Culling</a> уменьшает отрисовку скрытых чанков. Требуется <a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/mixinbooter/version/Sxi2Z9wV">MixinBooter</a>.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/better-ping-display/version/rUWL8L6x">Better Ping Display</a> показывает пинг в миллисекундах по Tab. Для игры дома используйте домашний адрес без туннеля.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/vintagefix/version/CutuuVKA">VintageFix</a> снижает использование памяти и ускоряет загрузку. Уже добавлен в профиль CraftNet Lite. Не используйте его вместе с OptiFine.</p><h3>Как добавить мод</h3><p>Prism Launcher → CraftNet Lite → Изменить → Моды → Скачать моды. Выбирайте клиентские моды для Forge 1.12.2. Перезапустите игру. Чтобы отключить мод, снимите галочку. Не загружайте JAR на Станцию.</p>
 <button id="ping">Измерить отклик панели</button><p id="pingText" role="status"></p><p>В «Журнале» можно отправлять сообщения в игровой чат. В Lite оставлена выбранная сложность. Для экономии ресурсов на клиенте выберите быструю графику, 4 чанка, минимум частиц и отключите шейдеры.</p></div>
 </section>
-<footer>CraftNet　/　1.9.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<footer>CraftNet　/　2.0.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
 <div role="tooltip" id="tip" hidden><strong id="plan"></strong><span id="details"></span></div>
 <dialog id="liteInfo">
 <div class="bar"><h2>CraftNet Lite</h2><span class="tag">Java 1.12.2</span></div>
@@ -368,7 +376,7 @@ async function versions(){
  const {versions}=await call('catalog');
  const list=Array.from(new Set([...versions,...state.installed])).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
  const v=state.phase!=='idle'?state.version:chosen||localStorage.getItem('bp-ver')||recommendation(state);
- opts('version',list.map(n=>[n+(n===recommendation(state)?' · рекомендую':state.installed.includes(n)?' · установлена':''),n]));$('version').value=list.includes(v)?v:list[0];selectVersion()
+ opts('modVersion',list.map(n=>[n,n]));opts('version',list.map(n=>[n+(n===recommendation(state)?' · рекомендую':state.installed.includes(n)?' · установлена':''),n]));$('version').value=list.includes(v)?v:list[0];selectVersion()
 }
 function paint(){
  const d=state;if(!d)return;
@@ -413,6 +421,9 @@ function paint(){
  if(liteOn())for(const k of ['flat','heap','pvp'])$(k).disabled=true;
  $('test').disabled=lock||active||!ready;$('backup').disabled=lock||active||offline;
  $('save').disabled=$('list').disabled=!online||lock;
+ for(const id of ['applyPreset','refreshPlayers','terminalSend'])$(id).disabled=!online||lock||offline;
+ playersFromLog(d);
+ if(online&&page===2&&Date.now()-requestingPlayers>12000){requestingPlayers=Date.now();call('list').catch(()=>{})}
  let cap=chosen==='1.12.2'?($('players').value==='2'?d.duoheap??d.maxheap:d.lightheap??d.maxheap):d.maxheap;
  if(liteOn())cap=Math.min(cap,$('players').value==='2'?320:192);
  $('rec').textContent=active?'Станция работает':('Автолимит Java · '+cap+' МБ');
@@ -444,7 +455,7 @@ async function readFiles(){
  $('export').hidden=!d.backup;$('export').textContent='Скачать · '+Math.ceil(d.backup/1048576)+' МБ'
  }catch(e){msg(e.message)}
 }
-function tab(i){page=i;[...$('tabs').children].forEach((b,j)=>{b.classList.toggle('on',i===j);$('pages').children[j].hidden=j!==i});if(i===1)readFiles();if(i===4)enterPair()}
+function tab(i){const old=page;page=i;[...$('tabs').children].forEach((b,j)=>{b.classList.toggle('on',i===j);$('pages').children[j].hidden=j!==i});if(i===1)readFiles();if(i===4)enterPair();if(i===2&&state?.phase==='online')consoleCommand('list');if(i===6){$('modVersion').value=chosen;if(!$('modResult').textContent)modSearch()}const el=$('pages').children[i];if(i!==old&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,transform:'translateX('+(i>old?'28px':'-28px')+')'},{opacity:1,transform:'translateX(0)'}],{duration:230,easing:'ease-out'})}
 [...$('tabs').children].forEach((b,i)=>b.onclick=()=>tab(i));
 $('folder').onclick=()=>{tab(1);$('tabs').scrollIntoView({behavior:'smooth'})};
 $('reload').onclick=readFiles;$('version').onchange=selectVersion;
@@ -603,6 +614,72 @@ $('enable').onclick=()=>{if(confirm('Подключить игровой пор�
 $('disable').onclick=()=>act('friend-off');
 $('chatForm').onsubmit=async e=>{e.preventDefault();if($('sendChat').disabled)return;try{await call('chat',{text:$('chatText').value});$('chatText').value='';msg('');await poll()}catch(e){msg(e.message)}};
 $('ping').onclick=async()=>{const times=[];$('ping').disabled=true;try{for(let i=0;i<5;i++){const t=performance.now();await call('status');times.push(performance.now()-t)}$('pingText').textContent='Медиана пяти запросов к панели · '+Math.round(times.sort((a,b)=>a-b)[2])+' мс. Игровой пинг смотрите по Tab.'}catch(e){msg(e.message)}finally{$('ping').disabled=false}};
+const helps={
+ 'gamemode creative':'Даёт выбранным игрокам творческий режим.',
+ 'gamemode survival':'Переключает выбранных игроков в выживание.',
+ 'gamemode adventure':'Переключает выбранных игроков в приключение.',
+ 'time set day':'Устанавливает день во всех измерениях.',
+ 'time set night':'Устанавливает ночь во всех измерениях.',
+ 'weather clear':'Останавливает дождь и грозу.',
+ 'weather rain':'Начинает дождь.',
+ 'list':'Показывает игроков в журнале.',
+ 'save-all':'Просит сервер сохранить мир.'
+};
+$('preset').onchange=()=>{$('presetHelp').textContent=helps[$('preset').value]};
+$('preset').onchange();
+async function consoleCommand(text){
+ try{await call('console',{text});$('terminalText').value='';msg('');setTimeout(poll,700)}
+ catch(e){msg(e.message)}
+}
+$('applyPreset').onclick=()=>{
+ const command=$('preset').value, needs=command.startsWith('gamemode ');
+ if(needs&&!$('targetPlayer').value)return msg('Выберите игрока.');
+ consoleCommand(command+(needs?' '+$('targetPlayer').value:''))
+};
+$('refreshPlayers').onclick=()=>consoleCommand('list');
+$('terminalForm').onsubmit=e=>{e.preventDefault();const text=$('terminalText').value.trim();if(text&&confirm('Выполнить команду сервера?\n'+text))consoleCommand(text)};
+let requestingPlayers=0;
+function playersFromLog(d){
+ const log=d.log||[],found=new Set();let waitingNames=false;
+ for(const line of log){
+ const msg=(line.split('[Server thread/INFO]: ')[1]||'').trim();
+ if(waitingNames){waitingNames=false;for(const name of msg.split(/,\s*/))if(/^[A-Za-z0-9_]{3,16}$/.test(name))found.add(name)}
+ if(msg.includes('joined the game')){const name=msg.split(' ')[0];if(/^[A-Za-z0-9_]{3,16}$/.test(name))found.add(name)}
+ if(msg.includes('left the game'))found.delete(msg.split(' ')[0]);
+ if(/^There are [0-9]+\/[0-9]+ players online:/.test(msg)){
+  found.clear();
+  const names=msg.split('players online:')[1].trim();if(!names&&!/^There are 0\//.test(msg))waitingNames=true;
+  for(const name of names.split(/,\s*/))if(/^[A-Za-z0-9_]{3,16}$/.test(name))found.add(name)
+ }
+ }
+ const select=$('targetPlayer'),before=select.value;
+ const values=['@a',...found];
+ if([...select.options].map(x=>x.value).join('|')!==values.join('|')){
+ select.replaceChildren(new Option('Все игроки','@a'));
+ for(const name of found)select.add(new Option(name,name));
+ if(values.includes(before))select.value=before
+ }
+}
+async function modSearch(e){
+ if(e)e.preventDefault();
+ const version=$('modVersion').value.trim(),query=$('modQuery').value.trim();
+ if(!/^(?:1\.[0-9]+(?:\.[0-9]+)?|26\.[0-9]+(?:\.[0-9]+)?)$/.test(version)){return $('modResult').textContent='Выберите версию Minecraft.'}
+ const result=$('modResult');result.textContent='Ищу на Modrinth…';
+ try{
+ const u=new URL('https://api.modrinth.com/v2/search');
+ u.searchParams.set('query',query);u.searchParams.set('limit','12');u.searchParams.set('facets',JSON.stringify([['project_type:mod'],['versions:'+version],...($('modLoader').value?[['categories:'+$('modLoader').value]]:[])]));
+ const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();
+ const data=await r.json();result.replaceChildren();
+ if(!data.hits.length){result.textContent='Моды не найдены.';return}
+ for(const h of data.hits){
+ if(!/^[a-z0-9_-]+$/.test(h.slug))continue;
+ const row=document.createElement('div'),a=document.createElement('a'),p=document.createElement('p');
+ row.className='modrow';a.href='https://modrinth.com/mod/'+h.slug+'/versions?g='+encodeURIComponent(version)+($('modLoader').value?'&l='+encodeURIComponent($('modLoader').value):'');a.target='_blank';a.rel='noopener noreferrer';a.textContent=h.title;
+ p.textContent=h.description;row.append(a,p);result.append(row)
+ }
+ }catch{result.textContent='Не удалось связаться с Modrinth. Проверьте интернет или откройте сайт напрямую.'}
+}
+$('modForm').onsubmit=modSearch;
 $('go').onclick=$('run').onclick=go;
 (async function cycle(){await poll();setTimeout(cycle,state?.phase==='idle'?4500:1800)})();
 </script></html>
