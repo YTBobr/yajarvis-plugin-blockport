@@ -146,6 +146,37 @@ pub fn backup(s: &Port, v: &str) -> Result<String> {
     fs::rename(tmp, format!("backups/{v}.tar.gz"))?;
     Ok("Резервная копия готова к скачиванию".into())
 }
+pub fn check_party(q: &Value) -> Result<()> {
+    let slots = q["players"].as_u64().unwrap_or(1);
+    ensure!((1..=2).contains(&slots), "Доступно одно или два места");
+    let list = q["users"]
+        .as_str()
+        .unwrap_or("")
+        .split(',')
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    ensure!(
+        list.len() <= 2 && (list.len() != 2 || !list[0].eq_ignore_ascii_case(list[1])),
+        "Укажите не больше двух разных ников"
+    );
+    if q["share"] == true {
+        ensure!(
+            slots == 2 && list.len() == 2 && list.iter().all(|n| player(n)),
+            "Для приглашения укажите два разных ника"
+        );
+    }
+    Ok(())
+}
+pub fn limit_heap(id: &str, v: &str, players: u64, cap: u64) -> u64 {
+    if v != "1.12.2" {
+        return cap;
+    }
+    match id {
+        "lite" | "mini1" => cap.min(if players == 1 { 256 } else { 320 }),
+        "lite2" | "mini2" | "street" => cap.min(if players == 1 { 320 } else { 384 }),
+        _ => cap,
+    }
+}
 fn config(q: &Value, ip: Ipv4Addr, small: bool) -> Result<String> {
     let mode = match q["mode"].as_str() {
         Some("creative") => "creative",
@@ -164,10 +195,7 @@ fn config(q: &Value, ip: Ipv4Addr, small: bool) -> Result<String> {
     } else {
         "minecraft:flat"
     };
-    let players = q["players"]
-        .as_u64()
-        .unwrap_or(2)
-        .clamp(1, if small { 2 } else { 8 });
+    let players = q["players"].as_u64().unwrap_or(2).clamp(1, 2);
     let distance = q["view"]
         .as_u64()
         .unwrap_or(3)
@@ -197,7 +225,7 @@ fn config(q: &Value, ip: Ipv4Addr, small: bool) -> Result<String> {
     };
     let pvp = q["pvp"] == true;
     Ok(format!(
-        "server-ip={ip}\nserver-port=25565\nlevel-name=world\nlevel-type={level}\nmax-players={players}\ngamemode={mode}\ndifficulty={difficulty}\nview-distance={distance}\nsimulation-distance=3\nspawn-protection=0\nonline-mode=true\nwhite-list=true\nenforce-whitelist=true\nenable-rcon=false\nenable-query=false\nsync-chunk-writes=true\nuse-native-transport=false\nentity-broadcast-range-percentage=50\nnetwork-compression-threshold=512\nmax-world-size=1500\npvp={pvp}\nmotd=Blockport | Java Edition\n"
+        "server-ip={ip}\nserver-port=25565\nlevel-name=world\nlevel-type={level}\nmax-players={players}\ngamemode={mode}\ndifficulty={difficulty}\nview-distance={distance}\nsimulation-distance=3\nspawn-protection=0\nonline-mode=true\nwhite-list=true\nenforce-whitelist=true\nenable-rcon=false\nenable-query=false\nsync-chunk-writes=true\nuse-native-transport=false\nentity-broadcast-range-percentage=50\nnetwork-compression-threshold=512\nmax-world-size=1500\npvp={pvp}\nmotd=CraftNet | Java Edition\n"
     ))
 }
 pub fn player(n: &str) -> bool {
@@ -291,7 +319,13 @@ pub fn preflight(s: &Port, v: &str) -> Result<String> {
 pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
     let ip = local()?;
     let (total, mem, free) = resources();
-    let cap = capacity(v, mem);
+    check_party(q)?;
+    let cap = limit_heap(
+        station().id,
+        v,
+        q["players"].as_u64().unwrap_or(1),
+        capacity(v, mem),
+    );
     let minimum = if v == "1.12.2" { 192 } else { 320 };
     let compact = mem < 624;
     if compact && v == "1.12.2" {
@@ -321,9 +355,9 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
         .collect::<Vec<_>>();
     ensure!(
         (q["private_test"] == true || !users.is_empty())
-            && users.len() <= 8
+            && users.len() <= 2
             && users.iter().all(|u| player(u)),
-        "Укажите от 1 до 8 ников Java Edition через запятую"
+        "Укажите один или два ника Java Edition через запятую"
     );
     let dir = home(v);
     safe_dir(&dir)?;
@@ -471,6 +505,14 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
                 let mut m = s.lock();
                 m.phase = "online".into();
                 m.msg = "Сервер запущен. Проверьте добавление ников в журнале.".into();
+                drop(m);
+                if q["share"] == true {
+                    if let Err(e) = friend::start(s) {
+                        let mut m = s.lock();
+                        m.log.push_back(format!("Tailscale · {e}"));
+                        m.msg = e.to_string();
+                    }
+                }
             }
             Ok(line)
                 if ready && stopping.is_none() && matches!(line.as_str(), "save-all" | "list") =>
@@ -484,6 +526,23 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn party_limits() {
+        for n in [0, 3, 8, 99] {
+            assert!(check_party(&json!({"players":n})).is_err())
+        }
+        assert!(check_party(&json!({"players":2,"users":"Alex,Steve","share":true})).is_ok());
+        assert!(check_party(&json!({"players":2,"users":"Alex,alex"})).is_err());
+        assert!(check_party(&json!({"players":2,"users":"Alex,Bob,Ted"})).is_err());
+        assert_eq!(limit_heap("lite", "1.12.2", 1, 500), 256);
+        assert_eq!(limit_heap("lite2", "1.12.2", 2, 500), 384);
+        assert_eq!(limit_heap("lite", "1.12.2", 1, 192), 192);
+        assert!(
+            config(&json!({"players":99}), Ipv4Addr::LOCALHOST, false)
+                .unwrap()
+                .contains("max-players=2")
+        );
+    }
     #[test]
     fn limits() {
         assert!(subfolder("world/region"));

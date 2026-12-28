@@ -125,7 +125,7 @@ index 28405c2..cf0658e 100644
      crate::multiroom::restore(&app).await;
 diff --git a/jarvisd/ui/src/routes/plugins/components/Blockport.svelte b/jarvisd/ui/src/routes/plugins/components/Blockport.svelte
 new file mode 100644
-index 0000000..2378724
+index 0000000..879725e
 --- /dev/null
 +++ b/jarvisd/ui/src/routes/plugins/components/Blockport.svelte
 @@ -0,0 +1,57 @@
@@ -160,7 +160,7 @@ index 0000000..2378724
 +  }
 +</script>
 +<section class="bp">
-+  <small>BLOCKPORT　 /　 JAVA EDITION</small>
++  <small>CraftNet　 /　 JAVA EDITION</small>
 +  <h2>Сервер на Станции</h2>
 +  <p>Выберите версию, подготовьте мир и примите EULA в панели. Сервер работает без компьютера.</p>
 +  <button class="launch" onclick={open} disabled={!running}>Открыть панель сервера ↗</button>
@@ -186,6 +186,27 @@ index 0000000..2378724
 + .launch{background:#baf281;color:#182914}hr{border:0;border-top:1px solid #385247;margin:20px 0}
 + [role=status]{color:#ffdc95}
 +</style>
+diff --git a/jarvisd/ui/src/routes/plugins/components/Catalog.svelte b/jarvisd/ui/src/routes/plugins/components/Catalog.svelte
+index b1c6faa..ec81823 100644
+--- a/jarvisd/ui/src/routes/plugins/components/Catalog.svelte
++++ b/jarvisd/ui/src/routes/plugins/components/Catalog.svelte
+@@ -95,7 +95,7 @@
+     {#each items as plugin (plugin.key)}
+       {@const x = plugin.x}
+       <div class="cat-row">
+-        <span class="cat-ic" class:installed={!!x.inst}>{@html plIcon(plugin.icon, x.inst ? x.id : "")}</span>
++        <span class="cat-ic" class:installed={!!x.inst}>{#if x.id === "blockport" && plugin.name === "CraftNet"}<span class="craftnet-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 64 64"><path fill="#86e4ff" d="M3 22 30 35v26L7 50q-4-2-4-7z"/><path fill="#9696ff" d="M34 35 61 22v21q0 5-4 7L34 61z"/><path fill="#b9fff8" d="M3 18 27 5q5-3 10 0l24 13-29 14z"/><ellipse cx="32" cy="18" rx="16" ry="7" fill="#192649"/><ellipse cx="32" cy="18" rx="13" ry="5" fill="#72fff4"/><ellipse cx="32" cy="18" rx="9" ry="3" fill="#273869"/><path fill="#283556" d="M3 30l7 3v4l6 3v-4l8 4v4l6 3v14L7 50q-4-2-4-7z"/><path fill="#27244f" d="M34 44l6-3v-4l7-3v5l7-4v-5l7-3v16q0 5-4 7L34 61z"/><path fill="#8ef0ab" d="M3 22 30 35v8l-6-3v-3l-8-4v4l-6-3v-4l-7-3z"/><path fill="#3ec6ac" d="M34 35 61 22v5l-7 3v5l-7 4v-5l-7 3v4l-6 3z"/><path fill="#8eeaff" d="M9 40l4 2v4l-4-2zm7 3 4 2v4l-4-2zm7 3 4 2v4l-4-2z"/><path fill="#938efe" d="M40 46l5-3v5l-5 3zm10-4 6-3v4l-6 3z"/></svg></span>{:else}{@html plIcon(plugin.icon, x.inst ? x.id : "")}{/if}</span>
+         <div class="cat-t">
+           <b><PluginName plugin={x} /><span class="cat-badge">{x.official ? "официальный" : "сообщество"}</span>{#if plugin.hasUpdate}<span class="cat-badge cat-upd">{x.inst?.version ? `${x.inst.version} → ${plugin.nextVersion}` : `доступно ${plugin.nextVersion}`}</span>{/if}</b>
+           <small>{plugin.about || "Без описания"}</small>
+@@ -161,6 +161,7 @@
+   .cat-row {display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--soft-line);border-radius:0;box-shadow:none}
+   .cat-row:first-child {border-top:0}
+   .cat-ic {display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--raise);color:var(--fg2)}
++  .craftnet-mark {display:grid;place-items:center}
+   .cat-ic.installed {color:#ff9044;background:rgb(255 144 68 / .13)}
+   .cat-ic :global(.ic) {width:18px;height:18px}
+   .cat-t {display:grid;gap:2px;min-width:0}
 diff --git a/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte b/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte
 --- a/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte
 +++ b/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte

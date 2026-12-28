@@ -117,8 +117,8 @@ fn local() -> Result<Ipv4Addr> {
         _ => bail!("Нужна домашняя сеть IPv4"),
     }
 }
-fn station_name() -> &'static str {
-    static NAME: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+fn station() -> &'static jarvis_station::model::Model {
+    static NAME: std::sync::OnceLock<jarvis_station::model::Model> = std::sync::OnceLock::new();
     NAME.get_or_init(|| {
         let read = |path: &str| fs::read_to_string(path).unwrap_or_default();
         let cfg = read("/system/vendor/quasar/quasar.cfg");
@@ -133,7 +133,6 @@ fn station_name() -> &'static str {
             kind,
             &read("/proc/device-tree/model"),
         )
-        .name
     })
 }
 fn resources() -> (u64, u64, u64) {
@@ -228,7 +227,7 @@ fn dispatch(s: Port, q: Value) -> Result<Value> {
             let (total, available, free) = resources();
             let m = s.lock();
             return Ok(
-                json!({"model":station_name(),"friend":m.friend.status(),"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"lightheap":server::capacity("1.12.2",available),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
+                json!({"model":station().name,"device":station().id,"friend":m.friend.status(),"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"lightheap":server::limit_heap(station().id,"1.12.2",1,server::capacity("1.12.2",available)),"duoheap":server::limit_heap(station().id,"1.12.2",2,server::capacity("1.12.2",available)),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
             );
         }
         "catalog" => return runtime::catalog(),
@@ -243,11 +242,12 @@ fn dispatch(s: Port, q: Value) -> Result<Value> {
                     q["eula"] == true || Path::new("eula.accepted").exists(),
                     "Подтвердите EULA Minecraft"
                 );
+                server::check_party(&q)?;
                 if op == "quick" {
                     ensure!(
                         q["users"]
                             .as_str()
-                            .is_some_and(|s| s.split(',').count() <= 8
+                            .is_some_and(|s| s.split(',').count() <= 2
                                 && s.split(',').all(|u| server::player(u.trim()))),
                         "Введите ник Java Edition"
                     );

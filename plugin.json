@@ -1,16 +1,16 @@
 {
   "id": "blockport",
-  "name": "Blockport · Minecraft на Станции",
-  "version": "1.3.0",
+  "name": "CraftNet",
+  "version": "1.4.0",
   "author": "UT Бобр",
   "homepage": "https://github.com/YTBobr/yajarvis-plugin-blockport",
-  "description": "Запустите сервер Minecraft Java Edition на самой Станции. Управляйте миром с телефона, играйте с другом и сохраняйте резервные копии. Панель подберёт версию и загрузит нужные файлы.",
+  "description": "Свой мир Minecraft Java Edition для одного или двух игроков на Яндекс Станции. Выберите ники с телефона, а CraftNet подготовит сервер и подскажет, как подключиться.",
   "kind": "rust",
   "arch": "arm64",
   "api": 1,
   "min_core": "0.11.8",
   "main": "plugin",
-  "category": "system",
+  "category": "fun",
   "icon": "icon.svg",
   "provides": [
     "commands"

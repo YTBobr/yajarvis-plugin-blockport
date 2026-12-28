@@ -13,7 +13,7 @@ pub fn arch() -> &'static str {
 }
 const SAFE: &str = "29534615b561487bccd3f2ec859b172bc642096cef4f8606754ead7eca5050dd";
 pub fn legacy(v: &str) -> bool {
-    matches!(v, "1.12.2" | "1.16.5")
+    matches!(v, "1.12.2" | "1.15.2" | "1.16.5")
 }
 pub fn logging(base: &Path) -> Result<String> {
     let path = base.join("log4j-safe.xml");
@@ -325,7 +325,13 @@ mod tests {
         ] {
             assert!(!valid(v))
         }
-        assert!(valid("1.12.2") && valid("1.16.5") && valid("1.18.2") && valid("26.1"));
+        assert!(
+            valid("1.15.2")
+                && valid("1.12.2")
+                && valid("1.16.5")
+                && valid("1.18.2")
+                && valid("26.1")
+        );
     }
     #[test]
     fn list() {
