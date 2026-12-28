@@ -69,7 +69,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <button id="walk" disabled><b>02</b><span id="step">Помочь с запуском</span><small id="next">Подскажу, что нажать</small></button>
 <button id="doctor" disabled><b>03</b>Проверить состояние<small>Память, место и журнал</small></button></div>
 <p id="hint" hidden role="status"></p>
-<nav id="tabs"><button class="on">Сервер</button><button>Файлы</button><button>Журнал</button><button>Инструкция</button><button>Игра с другом</button><button>Создатель</button></nav>
+<nav id="tabs"><button class="on">Сервер</button><button>Файлы</button><button>Журнал</button><button>Инструкция</button><button>Игра с другом</button><button>Создатель</button><button>Моды</button></nav>
 <section id="pages">
 <div class="grid">
 <div class="card">
@@ -78,7 +78,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <label>Версия Minecraft<select id="version"></select></label>
 <label>Память Java<select id="heap"></select></label>
 <label class="check full" id="liteLabel"><input id="liteMode" type="checkbox">Экономный режим CraftNet Lite</label>
-<label>Тип мира<select id="flat"><option value="yes">Плоский</option><option value="no">Обычный</option></select></label>
+<label class="check full" id="animalsLabel"><input type="checkbox" id="lite_animals">Разрешить естественное появление мирных мобов в Lite</label><label>Тип мира<select id="flat"><option value="yes">Плоский</option><option value="no">Обычный</option></select></label>
 <label>Режим<select id="mode"><option value="survival">Выживание</option><option value="creative">Творческий</option><option value="adventure">Приключение</option></select></label>
 <label>Максимум игроков<select id="players"></select></label>
 <label>Дальность обзора<select id="view"></select></label>
@@ -99,7 +99,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div class="card" hidden><div class="bar"><h2 id="path">Папка сервера</h2><button id="reload">Обновить</button></div>
 <p>Файлы хранятся на Станции. Здесь можно посмотреть содержимое корня и скачать копию мира.</p>
 <div id="files"></div><div class="row tools"><button id="removeJar" disabled>Удалить файлы сервера</button><button id="backup">Создать копию мира</button><button id="export" hidden>Скачать .tar.gz</button></div><p>Создавайте копию только после остановки. Новая копия заменит предыдущую для выбранной версии. Сохраните её до удаления плагина.</p></div>
-<div class="card" hidden><div class="bar"><h2>Журнал сервера</h2><div class="row"><button id="save">Сохранить мир</button><button id="list">Игроки</button></div></div><pre id="log"></pre><small>Последние 60 строк. Журнал может содержать адреса игроков. Не публикуйте его целиком.</small></div>
+<div class="card" hidden><div class="bar"><h2>Журнал сервера</h2><div class="row"><button id="save">Сохранить мир</button><button id="list">Игроки</button></div></div><form class="row tools" id="chatForm"><input style="flex:1;min-width:140px" maxlength="160" id="chatText" required placeholder="Сообщение игрокам"><button class="primary" id="sendChat" disabled>Отправить</button></form><pre id="log"></pre><small>Последние 60 строк. Журнал может содержать адреса игроков. Не публикуйте его целиком.</small></div>
 <div class="card" hidden><h2>Первый мир на Станции</h2>
 <details open><summary>01　Как запустить</summary><p>Выберите стабильную версию, нажмите «Подготовить» и дождитесь проверки Java. Затем добавьте свой ник и нажмите «Запустить». Прочитайте и примите EULA. Пока в журнале нет строки Done и подтверждения белого списка, подключаться рано. Первый запуск может занять несколько минут.</p></details>
 <details><summary>02　Как сэкономить память</summary><p>Для 1 ГБ лучше начать с 1.12.2, плоского мира, одного игрока и дальности 2–3 чанка. Используйте автолимит Java. Более новые релизы могут не поместиться в память. На слабом устройстве остановите воспроизведение и временно отключите неиспользуемые плагины. Кнопка в расширенном ядре временно приостанавливает активацию Джарвиса, а по выбору и Алису. Не выключайте сам CraftNet во время игры.</p></details>
@@ -137,11 +137,16 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div><b class="avatar" aria-hidden="true">YT</b><div><h3>YTBobr</h3><span>Автор проекта</span></div></div>
 <div><b class="avatar ai" aria-hidden="true">✦</b><div><h3>ChatGPT</h3><span>Помощь с кодом и дизайном</span></div></div>
 </div>
-<p>CraftNet 1.5.0 · Сервер Java Edition на вашей Станции</p>
+<p>CraftNet 1.6.0 · Сервер Java Edition на вашей Станции</p>
 <div class="row"><a href="https://github.com/YTBobr/yajarvis-plugin-blockport" target="_blank" rel="noopener noreferrer">Проект на GitHub ↗</a><a href="https://github.com/YTBobr/yajarvis-plugin-blockport/releases/latest" target="_blank" rel="noopener noreferrer">Обновления ↗</a></div>
 </div>
+<div class="card" hidden id="mods"><h2>CraftNet Lite · Forge 1.12.2</h2><p>Моды работают на игровом компьютере. Подключайтесь к обычному серверу Java 1.12.2 на Станции.</p>
+<p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/betterchunkculling/version/tvNUYLi5">Better Chunk Culling</a> уменьшает отрисовку скрытых чанков. Требуется <a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/mixinbooter/version/Sxi2Z9wV">MixinBooter</a>.</p>
+<p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/better-ping-display/version/rUWL8L6x">Better Ping Display</a> показывает пинг в миллисекундах по Tab. Для игры дома используйте домашний адрес без туннеля.</p>
+<h3>Как добавить мод</h3><p>Prism Launcher → CraftNet Lite → Изменить → Моды → Скачать моды. Выбирайте клиентские моды для Forge 1.12.2. Перезапустите игру. Чтобы отключить мод, снимите галочку. Не загружайте JAR на Станцию.</p>
+<button id="ping">Измерить отклик панели</button><p id="pingText" role="status"></p><p>В «Журнале» можно отправлять сообщения в игровой чат.</p></div>
 </section>
-<footer>CraftNet　/　1.5.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<footer>CraftNet　/　1.6.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
 <div role="tooltip" id="tip" hidden><strong id="plan"></strong><span id="details"></span></div>
 <dialog id="liteInfo">
 <div class="bar"><h2>CraftNet Lite</h2><span class="tag">Java 1.12.2</span></div>
@@ -280,7 +285,7 @@ if(location.hash){history.replaceState(null,'','/');sessionStorage.setItem('acce
 const voice=new URL('http://'+location.hostname+':8080/plugins/blockport');$('voice').href=voice;
 let state=null,lock=false,page=0,last='',chosen='',offline=false;
 const mb=n=>n>=1024?(n/1024).toFixed(1)+' ГБ':n+' МБ';
-const settings=['liteMode','players','view','mode','difficulty','heap','flat','users','pvp'];
+const settings=['lite_animals','liteMode','players','view','mode','difficulty','heap','flat','users','pvp'];
 function msg(s){$('error').hidden=!s;$('error').textContent=s||''}
 async function call(op,extra={}){
  let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Blockport':key||''},body:JSON.stringify({op,version:$('version').value||'1.12.2',...extra}),signal:AbortSignal.timeout(14000)});
@@ -350,14 +355,14 @@ function selectVersion(){
  let saved={};try{saved=JSON.parse(localStorage.getItem('bp-'+chosen)||'{}')}catch{}
  setup();$('pvp').checked=false;
  for(let id of ['flat','mode','difficulty'])$(id).selectedIndex=0;
- $('users').value='';$('liteMode').checked=false;
- for(let k of settings)if(saved[k]!==undefined){if((k==='pvp'||k==='liteMode'))$(k).checked=saved[k];else $(k).value=saved[k]}
+ $('users').value='';$('liteMode').checked=false;$('lite_animals').checked=false;
+ for(let k of settings)if(saved[k]!==undefined){if((k==='pvp'||k==='liteMode'||k==='lite_animals'))$(k).checked=saved[k];else $(k).value=saved[k]}
  if(!$('users').value.trim()&&state.owner)$('users').value=state.owner;
  if(!$('players').value)$('players').value='2';
  localStorage.setItem('bp-ver',chosen);
  paint();if(page===1)readFiles()
 }
-function save(){const o={};for(const k of settings)o[k]=(k==='pvp'||k==='liteMode')?$(k).checked:$(k).value;localStorage.setItem('bp-'+chosen,JSON.stringify(o));return o}
+function save(){const o={};for(const k of settings)o[k]=(k==='pvp'||k==='liteMode'||k==='lite_animals')?$(k).checked:$(k).value;localStorage.setItem('bp-'+chosen,JSON.stringify(o));return o}
 async function versions(){
  const {versions}=await call('catalog');
  const list=Array.from(new Set([...versions,...state.installed])).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
@@ -391,13 +396,14 @@ function paint(){
  $('status').textContent=online?'Подключайтесь · '+d.ip+':25565 · Java Edition '+d.version:d.msg;
  $('copy').disabled=!online;$('addr').textContent=online?d.ip+':25565':'После запуска';$('ram').textContent=mb(d.available);$('meter').value=d.available/d.total*100;
  $('disk').textContent=mb(d.disk);$('rss').textContent=d.rss?mb(d.rss):'—';
- tick();$('ramTitle').textContent='Свободно из '+mb(d.total);$('tier').textContent=active?'Java Edition '+d.version:edition(d)+' · до 2 игроков';
+ tick();$('ramTitle').textContent='Свободно из '+mb(d.total);$('tier').textContent=active?'Java Edition '+d.version:edition(d)+(d.available<352?' · мало ОЗУ':d.available<624?' · 1 игрок':' · до 2 игроков');
  for(const k of [...settings,'version','update','auto'])$(k).disabled=lock||active;
  for(const id of ['go','run']){
   $(id).disabled=lock||end||offline;
   $(id).textContent=end?'Сохранение…':busy?'Отменить':active?'■　Остановить':ready?'▶　Запустить':'↓　Подготовить';
   $(id).className=active?'stop':'primary'
  }
+ $('animalsLabel').hidden=!liteOn();$('sendChat').disabled=!online||lock||offline;
  $('liteLabel').hidden=chosen!=='1.12.2';
  $('liteMode').disabled=lock||active||offline;
  $('liteOpen').disabled=lock||active||offline;
@@ -520,7 +526,7 @@ function launchQuick(eula){
  const {target,users,players,view,duo=false,share=false}=quick;
  quick=null;
  if(chosen!==target){save();$('version').value=target;selectVersion()}
- $('auto').click();if(target==='1.12.2'&&state.available<624)$('liteMode').checked=true;$('mode').value='survival';$('players').value=String(players);$('view').value=String(view);$('users').value=users;
+ $('auto').click();if(target==='1.12.2'&&(state.available<624||state.arch==='armv7'||['lite','lite2','mini1','mini2','street'].includes(state.device)))$('liteMode').checked=true;$('mode').value='survival';$('players').value=String(players);$('view').value=String(view);$('users').value=users;
  const options=save();
  tab(duo?4:0);$('hint').hidden=true;
  return act('quick',{...options,lite:liteOn(),version:target,users,players,view,flat:true,heap:0,eula,share})
@@ -594,6 +600,8 @@ $('invite').onclick=()=>{tab(4);$('tabs').scrollIntoView()};
 $('pair').onclick=()=>{tab(0);$('players').value='2';$('view').value='2';save();$('users').focus();hint('Впишите два ника через запятую. После запуска вернитесь на вкладку «Игра с другом».')};
 $('enable').onclick=()=>{if(confirm('Подключить игровой порт к Tailscale? Участникам вашей сети и приглашённым будет доступен сервер. Устройство сохранит авторизацию.'))act('friend-on')};
 $('disable').onclick=()=>act('friend-off');
+$('chatForm').onsubmit=async e=>{e.preventDefault();if($('sendChat').disabled)return;try{await call('chat',{text:$('chatText').value});$('chatText').value='';msg('');await poll()}catch(e){msg(e.message)}};
+$('ping').onclick=async()=>{const times=[];$('ping').disabled=true;try{for(let i=0;i<5;i++){const t=performance.now();await call('status');times.push(performance.now()-t)}$('pingText').textContent='Медиана пяти запросов к панели · '+Math.round(times.sort((a,b)=>a-b)[2])+' мс. Игровой пинг смотрите по Tab.'}catch(e){msg(e.message)}finally{$('ping').disabled=false}};
 $('go').onclick=$('run').onclick=go;
 (async function cycle(){await poll();setTimeout(cycle,state?.phase==='idle'?4500:1800)})();
 </script></html>

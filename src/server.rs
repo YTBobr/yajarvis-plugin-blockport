@@ -177,6 +177,22 @@ pub fn limit_heap(id: &str, v: &str, players: u64, cap: u64) -> u64 {
         _ => cap,
     }
 }
+// Vanilla 1.12.2 can discard existing animals with spawn-animals=false.
+// Only change natural spawning when the console confirms the previous value.
+fn minimal_mobs(lite: bool, q: &Value) -> bool {
+    lite && q["lite_animals"] != true
+}
+fn spawning_enabled(line: &str) -> bool {
+    line.ends_with("[Server thread/INFO]: doMobSpawning = true")
+}
+pub fn allowed_console(line: &str) -> bool {
+    matches!(line, "list" | "save-all")
+        || line.strip_prefix("say ").is_some_and(|text| {
+            !text.trim().is_empty()
+                && text.chars().count() <= 160
+                && !text.chars().any(|c| c.is_control() || c == '@')
+        })
+}
 fn config(q: &Value, ip: Ipv4Addr, small: bool) -> Result<String> {
     let mode = match q["mode"].as_str() {
         Some("creative") => "creative",
@@ -329,6 +345,7 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
     let minimum = if v == "1.12.2" { 160 } else { 320 };
     let compact = mem < 624;
     let lite = v == "1.12.2" && (q["lite"] == true || compact);
+    let minimal = minimal_mobs(lite, q);
     let cap = if lite {
         cap.min(if q["players"] == 2 { 320 } else { 192 })
     } else {
@@ -373,7 +390,12 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
     let tmp = dir.parent().unwrap().join("config.tmp");
     for (name, data) in [
         ("server.properties", {
-            let mut props = config(q, ip, total < 1400)?;
+            let mut profile = q.clone();
+            if lite {
+                profile["difficulty"] = json!("peaceful");
+                profile["view"] = json!(2);
+            }
+            let mut props = config(&profile, ip, total < 1400)?;
             if q["flat"] != false && runtime::legacy(v) {
                 props.push_str("generate-structures=false\n");
             } else if q["flat"] != false {
@@ -449,6 +471,8 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
             for line in BufReader::new(reader).lines().map_while(Result::ok) {
                 if line.contains("Done (") && line.contains("For help") {
                     let _ = tx.send("@ready".into());
+                } else if spawning_enabled(&line) {
+                    let _ = tx.send("@spawning".into());
                 }
                 let mut m = s.lock();
                 if m.log.len() >= 60 {
@@ -473,8 +497,15 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
     let mut stopping = None;
     let mut low = 0;
     let mut ready = false;
+    let restore = dir.parent().unwrap().join("restore-mob-spawning");
+    let mut changed = v == "1.12.2" && restore.is_file();
+    let mut restore_sent = false;
+    let mut queried = false;
     loop {
         if let Some(code) = proc.try_wait()? {
+            if restore_sent && stopping.is_some() && code.success() {
+                let _ = fs::remove_file(&restore);
+            }
             if let Some(msg) = reason {
                 return Ok(msg);
             }
@@ -507,6 +538,9 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
             }
             if reason.is_some() || s.lock().stop {
                 s.lock().friend.close();
+                if ready && changed {
+                    restore_sent = writeln!(stdin, "gamerule doMobSpawning true").is_ok();
+                }
                 let _ = writeln!(stdin, "stop");
                 stopping = Some(Instant::now());
                 s.lock().phase = "stopping".into();
@@ -520,6 +554,12 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
         match rx.recv_timeout(Duration::from_secs(1)) {
             Ok(line) if stopping.is_none() && line == "@ready" && !ready => {
                 ready = true;
+                if changed {
+                    // Recover a Lite session interrupted before its normal shutdown.
+                    let _ = writeln!(stdin, "gamerule doMobSpawning {}", !minimal);
+                } else if minimal {
+                    queried = writeln!(stdin, "gamerule doMobSpawning").is_ok();
+                }
                 for u in &users {
                     let _ = writeln!(stdin, "whitelist add {u}");
                 }
@@ -535,9 +575,14 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
                     }
                 }
             }
-            Ok(line)
-                if ready && stopping.is_none() && matches!(line.as_str(), "save-all" | "list") =>
-            {
+            Ok(line) if stopping.is_none() && queried && line == "@spawning" => {
+                queried = false;
+                if fs::write(&restore, "true").is_ok() {
+                    changed = true;
+                    let _ = writeln!(stdin, "gamerule doMobSpawning false");
+                }
+            }
+            Ok(line) if ready && stopping.is_none() && allowed_console(&line) => {
                 let _ = writeln!(stdin, "{line}");
             }
             _ => {}
@@ -547,6 +592,25 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn lite_spawn_and_chat() {
+        assert!(minimal_mobs(true, &json!({})));
+        assert!(!minimal_mobs(true, &json!({"lite_animals": true})));
+        assert!(!minimal_mobs(false, &json!({})));
+        assert!(spawning_enabled(
+            "[17:50:01] [Server thread/INFO]: doMobSpawning = true"
+        ));
+        assert!(!spawning_enabled(
+            "[17:50:01] [Server thread/INFO]: doMobSpawning = false"
+        ));
+        assert!(!spawning_enabled(
+            "[Server thread/INFO]: <Alex> doMobSpawning = true"
+        ));
+        assert!(allowed_console("say Привет, друг!"));
+        for line in ["say ", "say @a", "say a\nop user", "stop", "op user"] {
+            assert!(!allowed_console(line));
+        }
+    }
     #[test]
     fn party_limits() {
         for n in [0, 3, 8, 99] {

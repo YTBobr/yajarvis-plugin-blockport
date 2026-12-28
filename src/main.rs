@@ -256,6 +256,14 @@ fn dispatch(s: Port, q: Value) -> Result<Value> {
         }
         "catalog" => return runtime::catalog(),
         "files" => return server::files(runtime::id(&q)?, q["path"].as_str().unwrap_or("")),
+        "chat" => {
+            let line = format!("say {}", q["text"].as_str().unwrap_or("").trim());
+            ensure!(
+                server::allowed_console(&line),
+                "До 160 символов без @ и переносов строки"
+            );
+            s.send(&line)?;
+        }
         "list" | "stop" | "save-all" => s.send(op)?,
         "quick" | "prepare" | "start" | "backup" | "refresh" | "check" => {
             let v = runtime::id(&q)?.to_owned();
