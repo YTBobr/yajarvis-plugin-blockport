@@ -28,13 +28,16 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 @media(max-width:760px){header{height:74px}#model{font-size:13px}#arch{font-size:10px;letter-spacing:0}header svg{width:28px}header .row{gap:6px}.hero{padding:22px 18px;min-height:295px}.hero .row{gap:8px}.hero button{padding:10px 13px;min-height:42px;font-size:13px}#weather{top:21px;right:14px;font-size:11px;padding:5px 9px;min-height:30px}.hero #status{max-width:85%}.fade{background:linear-gradient(90deg,#0f1d33ef,#15274288 65%,#10213624)}.guides button{padding:12px 16px}.guides{gap:8px}.card{border-radius:20px}.hero #magic{order:-2}.hero #explain{order:-1}.hero .row{max-width:278px}#tabs{flex-wrap:wrap}#tabs button{font-size:13px;padding:8px}.hero .badge{font-size:11px;padding:5px 9px}}
 @media(max-width:370px){header b{font-size:16px}#model{font-size:12px}#weather{position:static;margin:0 0 8px auto}.hero button{font-size:12px;padding:9px}#arch{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*,#land{transition:none!important;transform:none!important}}
+#recommended{font-size:15px;color:#c5e6ff;font-weight:600;letter-spacing:.1px}#makers .row{flex-wrap:wrap;gap:22px}.credits{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}.credits>div{display:flex;align-items:center;gap:15px;border-radius:20px;background:#233147;padding:22px}.credits span{color:var(--muted);font-size:14px}.avatar{display:grid;place-items:center;background:linear-gradient(145deg,#66cbff,#1871ed);width:54px;height:54px;flex-shrink:0;border-radius:17px;font-size:21px}.avatar.ai{background:linear-gradient(145deg,#65d8ca,#08746b)}
+@media(max-width:760px){.credits{grid-template-columns:1fr}.credits>div{padding:16px}.hero h1{margin-top:16px}#recommended{font-size:14px}input,select{font-size:16px}.hero{padding-bottom:20px}.hero .row{margin-top:18px}#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#tabs button{padding:8px 2px;min-height:44px;font-size:clamp(11px,3.2vw,14px);white-space:normal;line-height:1.16}button,input,select{touch-action:manipulation}.tools button{min-height:44px}#tip{pointer-events:auto;font-size:13px}#files .bar{flex-wrap:wrap}.bar{flex-wrap:wrap}.hero #explain{width:34px;height:34px}}
+@media(max-width:360px){.hero .row{gap:6px}.hero #magic{padding:8px 11px}.guides button{min-height:54px}.credits span{font-size:13px}}
 </style>
 <header><div class="row"><svg width="35" height="38" viewBox="0 0 34 36" aria-hidden="true"><path fill="#c6ff8e" d="M1 9 17 0l16 9-16 9z"/><path fill="#83d49f" d="M1 12l14 8v16L1 28z"/><path fill="#539d88" d="M19 20l14-8v16l-14 8z"/><path fill="#132323" d="M5 19l6 3.5v7L5 26z"/></svg><b>Blockport</b></div><div class="device"><b id="model">Яндекс Станция</b><span id="arch">Определяю модель…</span></div></header>
 <main>
 <section class="hero">
 <canvas width="360" height="100" id="land"></canvas><canvas id="snow" width="720" height="200" aria-hidden="true"></canvas><div class="fade"></div><button id="weather" title="Сменить погоду на картинке"></button>
 <div class="badge" id="badge">Подключение</div>
-<h1>Мой сервер</h1><p id="status" role="status">Получаю данные со Станции…</p>
+<h1>Мой сервер</h1><div id="recommended"></div><p id="status" role="status">Получаю данные со Станции…</p>
 <div class="row"><button id="magic" aria-describedby="tip" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3Q10 12 1 13Q10 14 10 23Q11 14 20 13Q11 12 10 3M19 0Q19 5 14 5Q19 5 19 10Q19 5 24 5Q19 5 19 0"/></svg>Сделать всё за меня</button><button id="explain" class="quiet" aria-label="Что делает автозапуск" aria-controls="tip">i</button><button id="go" class="primary" disabled>▶　Запустить</button><button id="folder" class="quiet">▱　Папка сервера</button></div></section>
 <div id="error" class="strip" role="alert" hidden></div>
 <div class="stats">
@@ -48,7 +51,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <button id="walk" disabled><b>02</b><span id="step">Помочь с запуском</span><small id="next">Подскажу, что нажать</small></button>
 <button id="doctor" disabled><b>03</b>Проверить состояние<small>Память, место и журнал</small></button></div>
 <p id="hint" hidden role="status"></p>
-<nav id="tabs"><button class="on">Сервер</button><button>Файлы</button><button>Журнал</button><button>Инструкция</button><button>Игра с другом</button></nav>
+<nav id="tabs"><button class="on">Сервер</button><button>Файлы</button><button>Журнал</button><button>Инструкция</button><button>Игра с другом</button><button>Создатель</button></nav>
 <section id="pages">
 <div class="grid">
 <div class="card">
@@ -93,12 +96,21 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <p>Остановите сервер, введите оба ника Java Edition через запятую, выберите двух игроков и запустите сервер. Для двух игроков нужно минимум 624 МБ свободной памяти до запуска.</p>
 <button id="pair">Настроить на двоих</button>
 <h3 class="line">2　Подключите Станцию</h3>
-<p>Когда сервер в сети, нажмите «Включить доступ» и войдите в свой аккаунт Tailscale. Станция появится в списке устройств как blockport. Ссылку входа храните в секрете.</p>
+<p>Когда сервер в сети, нажмите «Включить доступ» и войдите в свой аккаунт Tailscale. При первом включении Станция сама загрузит модуль с GitHub и проверит его. Она появится в списке устройств как blockport. Ссылку входа храните в секрете.</p>
 <h3 class="line">3　Пригласите друга</h3>
 <p>Откройте <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noreferrer">устройства Tailscale ↗</a>, выберите blockport → Share. Передайте другу одноразовое приглашение и игровой адрес выше. Другу нужны <a href="https://tailscale.com/download" target="_blank" rel="noreferrer">Tailscale ↗</a> со своим аккаунтом и та же версия Java Edition. После принятия приглашения он вводит адрес в «Сетевая игра → Прямое подключение».</p>
 <p>Доступ зависит от правил вашей сети Tailscale. Участники сети и приглашённые могут видеть игровой порт. Войти могут только игроки из белого списка. Для отзыва приглашения удалите общий доступ в Tailscale. При остановке мира туннель отключится, авторизация и приглашения сохранятся.</p></div>
+<div id="makers" class="card" hidden>
+<h2>Создатель</h2>
+<div class="credits">
+<div><b class="avatar" aria-hidden="true">YT</b><div><h3>YTBobr</h3><span>UT Бобр · Автор проекта</span></div></div>
+<div><b class="avatar ai" aria-hidden="true">✦</b><div><h3>ChatGPT</h3><span>Помощь с кодом и дизайном</span></div></div>
+</div>
+<p>Blockport 1.3.0 · Сервер Java Edition на вашей Станции</p>
+<div class="row"><a href="https://github.com/YTBobr/yajarvis-plugin-blockport" target="_blank" rel="noopener noreferrer">Проект на GitHub ↗</a><a href="https://github.com/YTBobr/yajarvis-plugin-blockport/releases/latest" target="_blank" rel="noopener noreferrer">Обновления ↗</a></div>
+</div>
 </section>
-<footer>Blockport　/　1.2.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<footer>Blockport　/　1.3.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
 <div role="tooltip" id="tip" hidden><strong id="plan"></strong><span id="details"></span></div>
 <dialog id="nick"><form id="nickform"><h2>Какой у вас ник?</h2><p>Добавлю вас в белый список. В следующий раз этот браузер подставит ник сам.</p><label>Ник Java Edition<input id="nickname" autocomplete="off" placeholder="Например, Alex_01" autofocus required maxlength="16"></label><div class="row tools"><button type="button" id="nickcancel">Отмена</button><button class="primary">Продолжить</button></div></form></dialog>
 <dialog id="terms"><h2>Перед первым запуском</h2><p>Согласие сохранится на этой Станции. Вы можете изучить <a href="https://www.minecraft.net/eula" target="_blank" rel="noopener">лицензионное соглашение Minecraft</a> до запуска.</p>
@@ -242,8 +254,9 @@ function paint(){
  $('disable').disabled=lock||!link;
  $('pair').disabled=active||lock;
  $('login').hidden=!login;if(login)$('login').href=link;else $('login').removeAttribute('href');
- $('network').textContent=ip?'Игровой адрес для друга · Java '+d.version:login?'Войдите в Tailscale на этом устройстве':link==='waiting'?'Связываюсь с Tailscale…':link==='error'?'Связь прервалась. Проверьте интернет и повторите вход.':online?'Доступ выключен':'Сначала запустите мир';
+ $('network').textContent=ip?'Игровой адрес для друга · Java '+d.version:login?'Войдите в Tailscale на этом устройстве':link==='download'?'Загружаю и проверяю модуль игры с другом · около 8 МБ с GitHub…':link==='waiting'?'Связываюсь с Tailscale…':link==='error'?'Не удалось подключиться. Проверьте свободную память и доступ к GitHub и Tailscale, затем повторите.':online?'Доступ выключен':'Сначала запустите мир';
  $('dest').textContent=ip?link+':25565':'';
+ $('recommended').textContent=active?'Java Edition '+d.version:'Рекомендую Minecraft '+profile().target;
  $('model').textContent=d.model||'Яндекс Станция';
  $('magic').disabled=lock||offline||active;
  $('magic').hidden=$('explain').hidden=active;if(active)hideTip();

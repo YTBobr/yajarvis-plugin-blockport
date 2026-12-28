@@ -1,17 +1,17 @@
 {
   "id": "blockport",
-  "name": "Blockport · Сервер Java Edition",
-  "version": "1.2.0",
-  "author": "dolgihd464-dev",
-  "homepage": "https://github.com/dolgihd464-dev/yajarvis-plugin-blockport",
-  "description": "Сервер Minecraft Java Edition на самой Станции. Нажмите «Открыть панель», скопируйте временную ссылку в браузер в домашней сети. Требуется свободная память и место для мира.",
+  "name": "Blockport · Minecraft на Станции",
+  "version": "1.3.0",
+  "author": "UT Бобр",
+  "homepage": "https://github.com/YTBobr/yajarvis-plugin-blockport",
+  "description": "Запустите сервер Minecraft Java Edition на самой Станции. Управляйте миром с телефона, играйте с другом и сохраняйте резервные копии. Панель подберёт версию и загрузит нужные файлы.",
   "kind": "rust",
   "arch": "arm64",
   "api": 1,
   "min_core": "0.11.8",
   "main": "plugin",
   "category": "system",
-  "icon": "puzzle",
+  "icon": "icon.svg",
   "provides": [
     "commands"
   ],
