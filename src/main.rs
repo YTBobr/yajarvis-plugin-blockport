@@ -117,6 +117,25 @@ fn local() -> Result<Ipv4Addr> {
         _ => bail!("Нужна домашняя сеть IPv4"),
     }
 }
+fn station_name() -> &'static str {
+    static NAME: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+    NAME.get_or_init(|| {
+        let read = |path: &str| fs::read_to_string(path).unwrap_or_default();
+        let cfg = read("/system/vendor/quasar/quasar.cfg");
+        let kind = cfg
+            .split_once("\"deviceType\"")
+            .and_then(|(_, s)| s.split_once(':'))
+            .and_then(|(_, v)| v.split('"').nth(1))
+            .unwrap_or("");
+        jarvis_station::model::detect(
+            &read("/proc/device-tree/compatible"),
+            &read("/proc/device-tree/amlogic-dt-id"),
+            kind,
+            &read("/proc/device-tree/model"),
+        )
+        .name
+    })
+}
 fn resources() -> (u64, u64, u64) {
     let text = fs::read_to_string("/proc/meminfo").unwrap_or_default();
     let mem = |k: &str| {
@@ -209,22 +228,36 @@ fn dispatch(s: Port, q: Value) -> Result<Value> {
             let (total, available, free) = resources();
             let m = s.lock();
             return Ok(
-                json!({"friend":m.friend.status(),"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"lightheap":server::capacity("1.12.2",available),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
+                json!({"model":station_name(),"friend":m.friend.status(),"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"lightheap":server::capacity("1.12.2",available),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
             );
         }
         "catalog" => return runtime::catalog(),
         "files" => return server::files(runtime::id(&q)?, q["path"].as_str().unwrap_or("")),
         "list" | "stop" | "save-all" => s.send(op)?,
-        "prepare" | "start" | "backup" | "refresh" | "check" => {
+        "quick" | "prepare" | "start" | "backup" | "refresh" | "check" => {
             let v = runtime::id(&q)?.to_owned();
             let mut m = s.lock();
             ensure!(m.phase == "idle", "Уже выполняется другая задача");
-            if op == "start" {
+            if matches!(op, "start" | "quick") {
                 ensure!(
                     q["eula"] == true || Path::new("eula.accepted").exists(),
                     "Подтвердите EULA Minecraft"
                 );
-                ensure!(runtime::ready(&v), "Сначала подготовьте сервер");
+                if op == "quick" {
+                    ensure!(
+                        q["users"]
+                            .as_str()
+                            .is_some_and(|s| s.split(',').count() <= 8
+                                && s.split(',').all(|u| server::player(u.trim()))),
+                        "Введите ник Java Edition"
+                    );
+                    ensure!(
+                        server::capacity(&v, resources().1) > 0,
+                        "Недостаточно свободной памяти. Нажмите 03"
+                    );
+                } else {
+                    ensure!(runtime::ready(&v), "Сначала подготовьте сервер");
+                }
                 if q["eula"] == true {
                     fs::write("eula.accepted", "https://www.minecraft.net/eula\n")?;
                 }
@@ -240,6 +273,15 @@ fn dispatch(s: Port, q: Value) -> Result<Value> {
                     Some("refresh") => runtime::refresh(),
                     Some("check") => server::preflight(&s, &v),
                     Some("prepare") => runtime::prepare(&s, &v),
+                    Some("quick") => (|| {
+                        if !runtime::ready(&v) {
+                            runtime::prepare(&s, &v)?;
+                        }
+                        s.check()?;
+                        server::preflight(&s, &v)?;
+                        s.check()?;
+                        server::run(&s, &v, &q)
+                    })(),
                     Some("backup") => server::backup(&s, &v),
                     _ => server::run(&s, &v, &q),
                 };

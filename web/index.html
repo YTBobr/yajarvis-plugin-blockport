@@ -9,14 +9,33 @@ button,input,select{font:inherit;border:1px solid #394546;background:#232e30;col
 @media(max-width:740px){header{height:65px}header span{font-size:10px;letter-spacing:.5px}header b{font-size:20px}.grid{grid-template-columns:1fr}.hero{padding:23px 18px;min-height:248px}.hero p{font-size:13px;max-width:90%}.hero .row{margin-top:18px;gap:7px}.hero button{font-size:13px;padding:10px}.stats{grid-template-columns:repeat(2,1fr);gap:14px 0}.stat:nth-child(odd){padding-left:4px;border:none}.stat b{font-size:17px}.card{padding:16px}nav{gap:18px}nav button{font-size:14px}.fields{gap:12px}.fade{background:linear-gradient(90deg,#112222ee,#11222288 68%,#11222218)}canvas{width:166%;left:-66%}h1{font-size:36px}#status{max-width:90%}.bar{gap:6px}.row.tools button{flex:auto}}
 .guides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.guides button{height:auto;white-space:normal;padding:15px;text-align:left;display:block;line-height:1.35}.guides small{display:block;color:#9eb9b1;font-weight:400;margin-top:5px}.guides b{color:#7eeac2;margin-right:8px}#hint{padding:14px;background:#173630;border-radius:12px;line-height:1.55;overflow-wrap:anywhere}@media(max-width:670px){.guides{grid-template-columns:1fr;gap:6px}.guides button{padding:10px 14px}}
 #tabs{overflow-x:auto}#tabs button{white-space:nowrap}#remote p{max-width:70ch}#remote a{color:#aff59b}#dest{font-size:20px;overflow-wrap:anywhere}#remote .row{flex-wrap:wrap}
+body{background:radial-gradient(ellipse at 42% -20%,#21344b 0,transparent 52%),#0c1017;--green:#a4d7ff;--line:#313c4b;--muted:#a9b5c5;color:#f5f8ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{height:86px}header b{font-weight:650}header svg{filter:hue-rotate(95deg)}header .device{text-align:right;line-height:1.35;max-width:60%}#model{display:block;color:#f1f6ff;font-size:16px;letter-spacing:-.3px}#arch{letter-spacing:.5px;font-size:11px}
+.hero,.card,dialog{border-radius:26px;border-color:#ffffff20;box-shadow:inset 0 1px #ffffff08,0 8px 26px #0001}
+.hero{padding:42px;min-height:316px;background:#1a293e}.hero h1{font-weight:650;font-size:clamp(38px,5vw,60px)}.hero p{color:#d6e2f5}
+#land{transition:filter 3s}#land.winter{filter:hue-rotate(30deg) saturate(.72) brightness(.98)}#land.rain{filter:hue-rotate(22deg) brightness(.78)}
+.fade{background:linear-gradient(90deg,#0d192df5,#10233cc9 32%,#0e244200 74%)}#weather{position:absolute;right:20px;top:20px;font-size:13px;min-height:34px;padding:6px 13px}.badge,#weather,.hero .quiet{backdrop-filter:blur(16px);background:#10203680;border:1px solid #fff3;color:#f6faff}
+button{border-radius:24px;background:linear-gradient(#303e51,#273445);border:1px solid #ffffff1a;box-shadow:inset 0 1px #ffffff0f;transition:transform .19s,filter .19s,box-shadow .19s}
+button:not(:disabled):hover{filter:brightness(1.13);transform:translateY(-1px)}button:not(:disabled):active{transform:scale(.965)}
+.primary,.primary:hover{color:white;background:linear-gradient(165deg,#369aff,#0666db);box-shadow:0 6px 20px #0068ec30,inset 0 1px #ffffff59}
+#magic{background:linear-gradient(#fff,#e3f0ff);color:#152840;box-shadow:inset 0 1px white,0 5px 16px #07172933}
+#magic svg{width:20px;height:20px}#explain{width:29px;height:29px;min-height:0;padding:0;border-radius:50%;font:italic 600 17px Georgia}
+#tip{position:fixed;z-index:20;padding:18px 20px;border:1px solid #ffffff2b;border-radius:19px;width:min(385px,94vw);background:#192639f7;color:#e5f1ff;box-shadow:0 16px 42px #0006;backdrop-filter:blur(18px);font-size:14px;line-height:1.55;pointer-events:none}
+#tip strong{display:block;margin-bottom:6px;color:#a8daff;font-size:16px}
+.card,dialog{background:#171f2b}dialog::backdrop{background:#050a14a6;backdrop-filter:blur(8px)}select,input{background:#0e1621;border-color:#354052;border-radius:13px}#nick input{width:100%;margin-top:8px}.guides button{border-radius:18px;background:linear-gradient(115deg,#222f41,#1b2432);padding:17px 19px}.guides b,.guides small{color:#aacff2}.guides small{color:#b5c2d5}#hint{background:#1d344c;color:#e0efff}
+#tabs{padding:5px;border:1px solid #ffffff12;background:#171e29;gap:4px;border-radius:19px;scrollbar-width:none}#tabs button{flex:1;background:none;box-shadow:none;border:0;border-radius:14px;padding:10px 15px}#tabs .on{background:#35445a;color:white;box-shadow:0 2px 6px #0003,inset 0 1px #ffffff21}
+progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}.tag{color:#b6dbff;background:#213849}
+@media(max-width:760px){header{height:74px}#model{font-size:13px}#arch{font-size:10px;letter-spacing:0}header svg{width:28px}header .row{gap:6px}.hero{padding:22px 18px;min-height:295px}.hero .row{gap:8px}.hero button{padding:10px 13px;min-height:42px;font-size:13px}#weather{top:21px;right:14px;font-size:11px;padding:5px 9px;min-height:30px}.hero #status{max-width:85%}.fade{background:linear-gradient(90deg,#0f1d33ef,#15274288 65%,#10213624)}.guides button{padding:12px 16px}.guides{gap:8px}.card{border-radius:20px}.hero #magic{order:-2}.hero #explain{order:-1}.hero .row{max-width:278px}#tabs{flex-wrap:wrap}#tabs button{font-size:13px;padding:8px}.hero .badge{font-size:11px;padding:5px 9px}}
+@media(max-width:370px){header b{font-size:16px}#model{font-size:12px}#weather{position:static;margin:0 0 8px auto}.hero button{font-size:12px;padding:9px}#arch{font-size:9px}}
+@media(prefers-reduced-motion:reduce){*,#land{transition:none!important;transform:none!important}}
 </style>
-<header><div class="row"><svg width="35" height="38" viewBox="0 0 34 36" aria-hidden="true"><path fill="#c6ff8e" d="M1 9 17 0l16 9-16 9z"/><path fill="#83d49f" d="M1 12l14 8v16L1 28z"/><path fill="#539d88" d="M19 20l14-8v16l-14 8z"/><path fill="#132323" d="M5 19l6 3.5v7L5 26z"/></svg><b>Blockport</b></div><span id="arch">СТАНЦИЯ　/　JAVA</span></header>
+<header><div class="row"><svg width="35" height="38" viewBox="0 0 34 36" aria-hidden="true"><path fill="#c6ff8e" d="M1 9 17 0l16 9-16 9z"/><path fill="#83d49f" d="M1 12l14 8v16L1 28z"/><path fill="#539d88" d="M19 20l14-8v16l-14 8z"/><path fill="#132323" d="M5 19l6 3.5v7L5 26z"/></svg><b>Blockport</b></div><div class="device"><b id="model">Яндекс Станция</b><span id="arch">Определяю модель…</span></div></header>
 <main>
 <section class="hero">
-<canvas width="360" height="100" id="land"></canvas><div class="fade"></div>
+<canvas width="360" height="100" id="land"></canvas><canvas id="snow" width="720" height="200" aria-hidden="true"></canvas><div class="fade"></div><button id="weather" title="Сменить погоду на картинке"></button>
 <div class="badge" id="badge">Подключение</div>
 <h1>Мой сервер</h1><p id="status" role="status">Получаю данные со Станции…</p>
-<div class="row"><button id="go" class="primary" disabled>▶　Запустить</button><button id="folder" class="quiet">▱　Папка сервера</button></div></section>
+<div class="row"><button id="magic" aria-describedby="tip" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3Q10 12 1 13Q10 14 10 23Q11 14 20 13Q11 12 10 3M19 0Q19 5 14 5Q19 5 19 10Q19 5 24 5Q19 5 19 0"/></svg>Сделать всё за меня</button><button id="explain" class="quiet" aria-label="Что делает автозапуск" aria-controls="tip">i</button><button id="go" class="primary" disabled>▶　Запустить</button><button id="folder" class="quiet">▱　Папка сервера</button></div></section>
 <div id="error" class="strip" role="alert" hidden></div>
 <div class="stats">
 <div class="stat"><span>Свободно ОЗУ</span><b id="ram">—</b><progress id="meter" value="0" max="100"></progress></div>
@@ -29,7 +48,7 @@ button,input,select{font:inherit;border:1px solid #394546;background:#232e30;col
 <button id="walk" disabled><b>02</b><span id="step">Помочь с запуском</span><small id="next">Подскажу, что нажать</small></button>
 <button id="doctor" disabled><b>03</b>Проверить состояние<small>Память, место и журнал</small></button></div>
 <p id="hint" hidden role="status"></p>
-<nav id="tabs"><button class="on">Сервер</button><button>Файлы</button><button>Журнал</button><button>Инструкция</button><button>С другом</button></nav>
+<nav id="tabs"><button class="on">Сервер</button><button>Файлы</button><button>Журнал</button><button>Инструкция</button><button>Игра с другом</button></nav>
 <section id="pages">
 <div class="grid">
 <div class="card">
@@ -51,7 +70,7 @@ button,input,select{font:inherit;border:1px solid #394546;background:#232e30;col
 <div class="card"><div class="bar"><h2>Подключение</h2><span class="tag">Домашняя сеть</span></div>
 <button class="code" id="copy"><span id="addr">…</span><small>Копировать</small></button>
 <p>Откройте «Сетевая игра» → «Прямое подключение». Версия клиента должна совпадать с сервером.</p>
-<button id="invite">Друг из другого города →</button><h3 class="line" id="rec">Рекомендации</h3><p id="advice"></p><button id="auto">Применить лёгкий профиль</button></div>
+<button id="invite">Игра с другом →</button><h3 class="line" id="rec">Рекомендации</h3><p id="advice"></p><button id="auto">Применить лёгкий профиль</button></div>
 <div class="card"><h3>Освободить ресурсы</h3><p>До старта можно приостановить активацию Джарвиса и Алису в панели Станции с расширением Blockport.</p>
 <a id="voice" target="_blank" rel="noopener noreferrer">Открыть настройки голоса ↗</a><p class="sub">На стандартном ядре пользуйтесь разделом «Алиса и Джарвис». Возвращайте настройки вручную.</p></div>
 </div></div>
@@ -67,7 +86,7 @@ button,input,select{font:inherit;border:1px solid #394546;background:#232e30;col
 <details><summary>05　Не получается войти</summary><p>Нужен клиент Java Edition с действующим аккаунтом. Bedrock не подключается. Проверьте одну домашнюю сеть без изоляции клиентов, версию, ник, интернет для авторизации и статус в журнале. Перенаправлять порты роутера не требуется. Если сессия панели истекла, откройте новую ссылку через YaJarvis.</p></details>
 <p>Неофициальное приложение для управления сервером. Не связано с Mojang или Microsoft. <a href="https://www.minecraft.net/eula" target="_blank" rel="noopener">Условия Minecraft ↗</a></p></div>
 <div class="card" hidden id="remote">
-<div class="bar"><h2>Друг из другого города</h2><span class="tag">Tailscale</span></div>
+<div class="bar"><h2>Игра с другом</h2><span class="tag">Tailscale</span></div>
 <p id="network" role="status">Доступ выключен</p><b id="dest"></b>
 <div class="row"><button id="enable" class="primary" disabled>Включить доступ</button><a id="login" target="_blank" rel="noopener noreferrer" hidden>Войти в Tailscale ↗</a><button id="disable" disabled>Выключить</button></div>
 <h3 class="line">1　Подготовьте мир</h3>
@@ -79,7 +98,9 @@ button,input,select{font:inherit;border:1px solid #394546;background:#232e30;col
 <p>Откройте <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noreferrer">устройства Tailscale ↗</a>, выберите blockport → Share. Передайте другу одноразовое приглашение и игровой адрес выше. Другу нужны <a href="https://tailscale.com/download" target="_blank" rel="noreferrer">Tailscale ↗</a> со своим аккаунтом и та же версия Java Edition. После принятия приглашения он вводит адрес в «Сетевая игра → Прямое подключение».</p>
 <p>Доступ зависит от правил вашей сети Tailscale. Участники сети и приглашённые могут видеть игровой порт. Войти могут только игроки из белого списка. Для отзыва приглашения удалите общий доступ в Tailscale. При остановке мира туннель отключится, авторизация и приглашения сохранятся.</p></div>
 </section>
-<footer>Blockport　/　1.1.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<footer>Blockport　/　1.2.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<div role="tooltip" id="tip" hidden><strong id="plan"></strong><span id="details"></span></div>
+<dialog id="nick"><form id="nickform"><h2>Какой у вас ник?</h2><p>Добавлю вас в белый список. В следующий раз этот браузер подставит ник сам.</p><label>Ник Java Edition<input id="nickname" autocomplete="off" placeholder="Например, Alex_01" autofocus required maxlength="16"></label><div class="row tools"><button type="button" id="nickcancel">Отмена</button><button class="primary">Продолжить</button></div></form></dialog>
 <dialog id="terms"><h2>Перед первым запуском</h2><p>Согласие сохранится на этой Станции. Вы можете изучить <a href="https://www.minecraft.net/eula" target="_blank" rel="noopener">лицензионное соглашение Minecraft</a> до запуска.</p>
 <label class="check"><input id="accept" type="checkbox">Я принимаю условия EULA Minecraft</label>
 <div class="row tools"><button id="cancel">Отмена</button><button id="agree" class="primary" disabled>Принять и запустить</button></div></dialog>
@@ -128,6 +149,43 @@ function art(){
  tree(323,83,28,'#153e35');tree(353,100,47,'#102b28');tree(198,95,42,'#193a32');
 }
 art();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'), sky=$('snow'), brush=sky.getContext('2d');
+const flakes=Array.from({length:155},()=>[Math.random()*720,Math.random()*200,Math.random()*1.7+.5]);
+let season=0,clock=0,prev=0,frame=0;
+function climate(i){
+ season=i;clock=0;
+ $('land').className=['winter','','rain'][i];
+ $('weather').textContent=['❄  Снег','☀  Ясно','☂  Дождь'][i];
+ drawWeather(0)
+}
+function drawWeather(t){
+ brush.clearRect(0,0,720,200);
+ if(season===1)return;
+ const rain=season===2;
+ brush.fillStyle=rain?'#26476b42':'#8fc5ff1c';brush.fillRect(0,0,720,200);
+ if(!rain){
+ brush.fillStyle='#deefffee';
+ for(let i=0;i<7;i++){brush.fillRect(564+i*4,122-i*4,5,3);brush.fillRect(633-i*4,122-i*4,5,3)}
+ for(let i=0;i<9;i++)brush.fillRect(568+i*7,150,7,2)
+ }
+ for(const p of flakes){
+ const v=p[2];
+ p[0]=(p[0]+720+t*(rain?-62:6+9*Math.sin(p[1]*.03)))%720;
+ p[1]=(p[1]+t*v*(rain?122:15))%200;
+ brush.fillStyle=rain?'#b9d5ff60':v>1.5?'#f7fdffdd':'#e4f2ff91';
+ brush.fillRect(p[0]|0,p[1]|0,rain?1:v,rain?6:v)
+ }
+}
+function animate(now){
+ const dt=Math.min(.09,(now-prev)/1000);
+ if(dt>=.04){prev=now;clock+=dt;if(clock>42)climate((season+1)%3);drawWeather(dt)}
+ frame=requestAnimationFrame(animate)
+}
+let visible=true;
+function visibility(){cancelAnimationFrame(frame);if(visible&&!reduce.matches&&!document.hidden)frame=requestAnimationFrame(animate)}
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;visibility()}).observe(sky);
+document.addEventListener('visibilitychange',visibility);reduce.addEventListener('change',visibility);
+$('weather').onclick=()=>climate((season+1)%3);climate(0);
 let key=location.hash.slice(1)||sessionStorage.getItem('access');
 if(location.hash){history.replaceState(null,'','/');sessionStorage.setItem('access',key)}
 const voice=new URL('http://'+location.hostname+':8080/plugins/blockport');$('voice').href=voice;
@@ -186,10 +244,13 @@ function paint(){
  $('login').hidden=!login;if(login)$('login').href=link;else $('login').removeAttribute('href');
  $('network').textContent=ip?'Игровой адрес для друга · Java '+d.version:login?'Войдите в Tailscale на этом устройстве':link==='waiting'?'Связываюсь с Tailscale…':link==='error'?'Связь прервалась. Проверьте интернет и повторите вход.':online?'Доступ выключен':'Сначала запустите мир';
  $('dest').textContent=ip?link+':25565':'';
+ $('model').textContent=d.model||'Яндекс Станция';
+ $('magic').disabled=lock||offline||active;
+ $('magic').hidden=$('explain').hidden=active;if(active)hideTip();
  $('arch').textContent=d.arch.toUpperCase()+'　/　'+d.cores+' CPU　/　'+mb(d.total);
  $('badge').className='badge '+(online?'online':active?'busy':'');
  $('badge').textContent=({idle:'Остановлен',busy:'Подготовка',online:'В сети',stopping:'Остановка',starting:'Запускается'}[d.phase]||'Нет связи')+'　·　'+(active?d.version:chosen);
- $('status').textContent=d.msg;
+ $('status').textContent=online?'Подключайтесь · '+d.ip+':25565 · Java Edition '+d.version:d.msg;
  $('copy').disabled=!online;$('addr').textContent=online?d.ip+':25565':'После запуска';$('ram').textContent=mb(d.available);$('meter').value=d.available/d.total*100;
  $('disk').textContent=mb(d.disk);$('rss').textContent=d.rss?mb(d.rss):'—';
  $('uptime').textContent=d.age==null?'—':[Math.floor(d.age/3600),Math.floor(d.age/60)%60,d.age%60].map(n=>String(n).padStart(2,'0')).join(':');
@@ -212,9 +273,9 @@ function paint(){
 async function poll(){
  try{
   state=await call('status');if(offline)msg('');offline=false;
-  if(!chosen||last==='busy'&&state.phase==='idle'||state.phase!=='idle'&&state.version&&chosen!==state.version)await versions();
+  if(!chosen||last!=='idle'&&state.phase==='idle'||state.phase!=='idle'&&state.version&&chosen!==state.version)await versions();
   if(last!==state.phase&&page===1)await readFiles();last=state.phase;paint()
- }catch(e){offline=true;$('walk').disabled=$('tune').disabled=true;msg(e.message);$('badge').textContent='Нет связи';$('go').disabled=$('run').disabled=true}
+ }catch(e){offline=true;$('magic').disabled=true;$('walk').disabled=$('tune').disabled=true;msg(e.message);$('badge').textContent='Нет связи';$('go').disabled=$('run').disabled=true}
 }
 async function act(op,extra={}){
  if(lock)return;lock=true;msg('');paint();
@@ -246,7 +307,70 @@ function start(eula){
  const o=save();
  return act('start',{...o,heap:+o.heap,players:+o.players,view:+o.view,flat:o.flat==='yes',eula})
 }
+function profile(){
+ const light=state.total<1400||state.available<624||state.arch==='armv7';
+ const target=light?'1.12.2':'1.20.4';
+ let saved={};try{saved=JSON.parse(localStorage.getItem('bp-'+target)||'{}')||{}}catch{}
+ const users=(chosen===target?$('users').value:saved.users||$('users').value).trim();
+ const players=state.available<624?1:light&&users.split(',').length===1?1:2;
+ return {target,users,players,view:light?2:3}
+}
+function describe(){
+ if(!state)return;
+ const x=profile();
+ $('plan').textContent=(state.model||'Станция')+' · Java Edition '+x.target;
+ $('details').textContent='Проверю память и место. Если нужно, скачаю Java и сервер. Проверю запуск Java и запущу мир для '+x.players+(x.players===1?' игрока':' игроков')+'. Выберу выживание, мирную сложность, обзор '+x.view+' чанка и автоматический лимит памяти. Новый мир будет плоским. Существующий мир этой версии сохранится. Использую ники из белого списка, при необходимости попрошу ник и согласие с EULA. Голос и доступ через Tailscale не включаю и не выключаю.'
+}
+function showTip(){
+ describe();const tip=$('tip');tip.hidden=false;
+ const rect=$('magic').getBoundingClientRect();
+ tip.style.maxHeight=(innerHeight-16)+'px';tip.style.overflowY='auto';tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,rect.left))+'px';
+ tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,rect.bottom+10))+'px'
+}
+function hideTip(){$('tip').hidden=true}
+$('magic').onmouseenter=$('magic').onfocus=showTip;
+$('magic').onmouseleave=$('magic').onblur=hideTip;
+$('explain').onclick=()=>$('tip').hidden?showTip():hideTip();
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#magic,#explain'))hideTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+window.addEventListener('scroll',()=>{if(!$('tip').hidden){const r=$('magic').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)hideTip();else showTip()}});window.addEventListener('resize',hideTip);
+let quick=null;
+function launchQuick(eula){
+ if(!quick||offline||state.phase!=='idle'||lock)return;
+ const {target,users,players,view}=quick;
+ quick=null;
+ if(chosen!==target){save();$('version').value=target;selectVersion()}
+ $('auto').click();$('mode').value='survival';$('players').value=String(players);$('view').value=String(view);$('users').value=users;
+ const options=save();
+ tab(0);$('hint').hidden=true;
+ return act('quick',{...options,version:target,users,players,view,flat:true,heap:0,eula})
+}
+function proceed(){
+ if(state.accepted)return launchQuick(false);
+ $('accept').checked=false;$('agree').disabled=true;$('terms').showModal()
+}
+$('magic').onclick=()=>{
+ hideTip();if(lock||offline||state.phase!=='idle')return;
+ const x=profile(),ready=state.installed.includes(x.target);
+ if(state.available<384)return msg('Для запуска освободите ещё '+(384-state.available)+' МБ памяти.');
+ if(state.disk<(ready?360:521))return msg('Недостаточно места. Нужно '+(ready?360:521)+' МБ на Станции.');
+ if(![...$('version').options].some(o=>o.value===x.target))return msg('Обновите список версий.');
+ quick=x;
+ if(!/^[a-zA-Z0-9_]{3,16}(\s*,\s*[a-zA-Z0-9_]{3,16}){0,7}$/.test(x.users)){
+ $('nickname').value=x.users;$('nick').showModal();return
+ }
+ proceed()
+};
+$('nickname').oninput=()=>$('nickname').setCustomValidity('');
+$('nickform').onsubmit=e=>{
+ e.preventDefault();const n=$('nickname'),v=n.value.trim();
+ if(!/^[a-zA-Z0-9_]{3,16}$/.test(v)){n.setCustomValidity('Введите от 3 до 16 латинских букв, цифр или знаков подчёркивания.');n.reportValidity();return}
+ quick.users=v;$('nick').close();proceed()
+};
+$('nickcancel').onclick=()=>$('nick').close();
+$('nick').oncancel=$('terms').oncancel=()=>{quick=null};
 function go(){
+ quick=null;
  if(state.phase!=='idle'){if(state.phase==='busy'||confirm('Сохранить мир и остановить сервер?'))act('stop');return}
  if(state.available<384)return msg('Недостаточно памяти. Нажмите 03 для диагностики.');
  if(state.available<624&&chosen!=='1.12.2')return msg('Для этой версии нужно 624 МБ. Нажмите 01 для экономного режима.');
@@ -256,8 +380,8 @@ function go(){
  if(state.accepted)return start(false);
  $('accept').checked=false;$('agree').disabled=true;$('terms').showModal()
 }
-$('cancel').onclick=()=>$('terms').close();$('accept').onchange=()=>$('agree').disabled=!$('accept').checked;
-$('agree').onclick=()=>{if($('accept').checked){$('terms').close();start(true)}};
+$('cancel').onclick=()=>{quick=null;$('terms').close()};$('accept').onchange=()=>$('agree').disabled=!$('accept').checked;
+$('agree').onclick=()=>{if($('accept').checked){$('terms').close();if(quick)launchQuick(true);else start(true)}};
 function hint(t){$('hint').hidden=false;$('hint').textContent=t}
 $('users').oninput=paint;
 $('tune').onclick=()=>{
@@ -286,7 +410,7 @@ $('doctor').onclick=()=>{
  tab(2);hint(d.msg+' · '+(d.phase!=='idle'?'Слежу за запуском и остановкой в журнале.':d.installed.includes(chosen)?'Для проверки Java нажмите «Тест без запуска» на вкладке сервера.':'Нажмите 02 для установки.'))
 };
 $('invite').onclick=()=>{tab(4);$('tabs').scrollIntoView()};
-$('pair').onclick=()=>{tab(0);$('players').value='2';$('view').value='2';save();$('users').focus();hint('Впишите два ника через запятую. После запуска вернитесь на вкладку «С другом».')};
+$('pair').onclick=()=>{tab(0);$('players').value='2';$('view').value='2';save();$('users').focus();hint('Впишите два ника через запятую. После запуска вернитесь на вкладку «Игра с другом».')};
 $('enable').onclick=()=>{if(confirm('Подключить игровой порт к Tailscale? Участникам вашей сети и приглашённым будет доступен сервер. Устройство сохранит авторизацию.'))act('friend-on')};
 $('disable').onclick=()=>act('friend-off');
 $('go').onclick=$('run').onclick=go;

@@ -1,7 +1,7 @@
 {
   "id": "blockport",
   "name": "Blockport · Сервер Java Edition",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "dolgihd464-dev",
   "homepage": "https://github.com/dolgihd464-dev/yajarvis-plugin-blockport",
   "description": "Сервер Minecraft Java Edition на самой Станции. Нажмите «Открыть панель», скопируйте временную ссылку в браузер в домашней сети. Требуется свободная память и место для мира.",
