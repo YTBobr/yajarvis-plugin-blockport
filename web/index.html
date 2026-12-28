@@ -33,6 +33,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 @media(max-width:360px){.hero .row{gap:6px}.hero #magic{padding:8px 11px}.guides button{min-height:54px}.credits span{font-size:13px}}
 .two,.timebar{display:flex;gap:14px;justify-content:space-between}.two label{flex:1;min-width:0}.two input{display:block;width:100%;margin-top:5px}.timebar{margin:18px 4px 0;color:#c6d6ee;font-size:14px;align-items:center}.timebar b{font-variant-numeric:tabular-nums;color:#fff}.stats{margin-top:13px}#duo{padding:18px;border-radius:20px;background:#202e41;margin:18px 0}#duo .check{margin:16px 0 6px}#duoError{color:#ffb29f;margin:6px 0 0}#duoError:empty{display:none}#duomsg{overflow-wrap:anywhere}#duogame{color:#c3e8ff}#copyDuo{margin-bottom:14px}
 @media(max-width:620px){.timebar{font-size:12px;gap:5px}.timebar span:last-child{text-align:right}.two{flex-direction:column}#duo{padding:13px}#duo .check{align-items:flex-start}#duo .check input{flex-shrink:0}#remote .row button{flex-wrap:wrap}header b{font-size:18px}}
+.liteBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:15px 20px;background:linear-gradient(110deg,#163d41,#1a293e);border:1px solid #40757977;border-radius:20px}.liteBar strong,.liteBar small{display:block}.liteBar strong{color:#b2f6de;font-size:17px}.liteBar small{color:#b7d3dd}.liteBar .row{flex-wrap:wrap}#removeJar{color:#ffb39e}#liteLabel{align-items:center}#liteGuide,#liteInfo{max-height:85dvh;overflow:auto}#deleteDialog .check{align-items:flex-start}#deleteDialog input{flex-shrink:0}@media(max-width:550px){.liteBar{padding:14px}.liteBar button{padding:10px 12px;font-size:13px;min-height:44px}.liteBar .row{gap:7px}dialog{padding:18px}}
 </style>
 <header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" aria-hidden="true" viewBox="0 0 64 64">
 <path fill="#86e4ff" d="M3 22 30 35v26L7 50q-4-2-4-7z"/>
@@ -62,6 +63,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div class="stat"><span>Память сервера</span><b id="rss">—</b></div>
 <div class="stat"><span>Сервер работает</span><b id="uptime">00:00:00</b></div>
 </div>
+<div class="liteBar"><div><strong>CraftNet Lite</strong><small>Java 1.12.2 · для слабых Станций</small></div><div class="row"><button id="howLite">Как работает</button><button class="primary" id="liteOpen" disabled>Установить Lite</button></div></div>
 <div class="guides" aria-label="Помощники">
 <button id="tune" disabled><b>01</b>Подобрать настройки<small id="profile">Проверяю память…</small></button>
 <button id="walk" disabled><b>02</b><span id="step">Помочь с запуском</span><small id="next">Подскажу, что нажать</small></button>
@@ -75,6 +77,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div class="fields">
 <label>Версия Minecraft<select id="version"></select></label>
 <label>Память Java<select id="heap"></select></label>
+<label class="check full" id="liteLabel"><input id="liteMode" type="checkbox">Экономный режим CraftNet Lite</label>
 <label>Тип мира<select id="flat"><option value="yes">Плоский</option><option value="no">Обычный</option></select></label>
 <label>Режим<select id="mode"><option value="survival">Выживание</option><option value="creative">Творческий</option><option value="adventure">Приключение</option></select></label>
 <label>Максимум игроков<select id="players"></select></label>
@@ -95,7 +98,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 </div></div>
 <div class="card" hidden><div class="bar"><h2 id="path">Папка сервера</h2><button id="reload">Обновить</button></div>
 <p>Файлы хранятся на Станции. Здесь можно посмотреть содержимое корня и скачать копию мира.</p>
-<div id="files"></div><div class="row tools"><button id="backup">Создать копию мира</button><button id="export" hidden>Скачать .tar.gz</button></div><p>Создавайте копию только после остановки. Новая копия заменит предыдущую для выбранной версии. Сохраните её до удаления плагина.</p></div>
+<div id="files"></div><div class="row tools"><button id="removeJar" disabled>Удалить файлы сервера</button><button id="backup">Создать копию мира</button><button id="export" hidden>Скачать .tar.gz</button></div><p>Создавайте копию только после остановки. Новая копия заменит предыдущую для выбранной версии. Сохраните её до удаления плагина.</p></div>
 <div class="card" hidden><div class="bar"><h2>Журнал сервера</h2><div class="row"><button id="save">Сохранить мир</button><button id="list">Игроки</button></div></div><pre id="log"></pre><small>Последние 60 строк. Журнал может содержать адреса игроков. Не публикуйте его целиком.</small></div>
 <div class="card" hidden><h2>Первый мир на Станции</h2>
 <details open><summary>01　Как запустить</summary><p>Выберите стабильную версию, нажмите «Подготовить» и дождитесь проверки Java. Затем добавьте свой ник и нажмите «Запустить». Прочитайте и примите EULA. Пока в журнале нет строки Done и подтверждения белого списка, подключаться рано. Первый запуск может занять несколько минут.</p></details>
@@ -131,15 +134,38 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div id="makers" class="card" hidden>
 <h2>Создатель</h2>
 <div class="credits">
-<div><b class="avatar" aria-hidden="true">YT</b><div><h3>YTBobr</h3><span>UT Бобр · Автор проекта</span></div></div>
+<div><b class="avatar" aria-hidden="true">YT</b><div><h3>YTBobr</h3><span>Автор проекта</span></div></div>
 <div><b class="avatar ai" aria-hidden="true">✦</b><div><h3>ChatGPT</h3><span>Помощь с кодом и дизайном</span></div></div>
 </div>
-<p>CraftNet 1.4.0 · Сервер Java Edition на вашей Станции</p>
+<p>CraftNet 1.5.0 · Сервер Java Edition на вашей Станции</p>
 <div class="row"><a href="https://github.com/YTBobr/yajarvis-plugin-blockport" target="_blank" rel="noopener noreferrer">Проект на GitHub ↗</a><a href="https://github.com/YTBobr/yajarvis-plugin-blockport/releases/latest" target="_blank" rel="noopener noreferrer">Обновления ↗</a></div>
 </div>
 </section>
-<footer>CraftNet　/　1.4.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<footer>CraftNet　/　1.5.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
 <div role="tooltip" id="tip" hidden><strong id="plan"></strong><span id="details"></span></div>
+<dialog id="liteInfo">
+<div class="bar"><h2>CraftNet Lite</h2><span class="tag">Java 1.12.2</span></div>
+<p id="liteNote"></p>
+<h3>Что изменится</h3>
+<p>Станция использует официальный сервер 1.12.2 с проверкой аккаунтов. Для нового мира выбираются плоский рельеф, мирная сложность и короткая дальность обзора. Отключается появление монстров. Постройки и инвентарь сохраняются.</p>
+<h3>Сколько нужно памяти</h3>
+<p>От 352 МБ доступной ОЗУ для одного игрока и от 624 МБ для двух. Для новой установки нужно 521 МБ на диске. Оставьте автоматический лимит Java. На слабых устройствах сначала попробуйте игру в одиночку.</p>
+<h3>Установить профиль?</h3>
+<p>Использую существующий мир 1.12.2. Если файлов нет, скачаю их на Станцию. После подготовки нажмите «Запустить». Чтобы вернуться к обычным настройкам, снимите галочку Lite.</p>
+<div class="row tools"><button id="liteNo">Нет</button><button id="liteYes" class="primary">Да, установить</button></div></dialog>
+<dialog id="liteGuide"><h2>Как работает Lite</h2>
+<p>1. Нажмите «CraftNet Lite», затем «Да, установить». Дождитесь подготовки. Убедитесь, что выбрана версия 1.12.2, и проверьте ник Java Edition.</p>
+<p>2. Нажмите «Запустить». При первом запуске прочитайте и подтвердите EULA. Дождитесь «В сети». В лаунчере выберите Java Edition 1.12.2, затем «Сетевая игра → Прямое подключение» и введите адрес из панели.</p>
+<p>3. Для второго игрока откройте «Игра с другом». Для доступа через интернет выберите Tailscale. Игровые предметы и онлайн-проверка аккаунтов сохраняются.</p>
+<h3>Необязательные текстуры 8×8</h3>
+<p>23 оригинальных материала для клиента 1.12.2. Скачайте ZIP на устройство с игрой. В меню «Настройки → Пакеты ресурсов → Открыть папку» положите архив без распаковки и включите его. Пакет не нужен на колонке и не уменьшает её расход ОЗУ.</p>
+<button id="textures">Скачать CraftNet 8×8</button>
+<p>4. Для удаления остановите мир. На вкладке «Файлы» выберите «Удалить файлы сервера». Мир, резервные копии и ники останутся. На игровом устройстве отключите пакет и удалите ZIP из папки ресурсов.</p>
+<button id="guideDone" class="primary">Понятно</button></dialog>
+<dialog id="deleteDialog"><h2 id="deleteTitle">Удалить файлы сервера?</h2>
+<p>Удалятся серверный JAR выбранной версии и его служебные файлы. Мир, постройки, инвентарь, настройки и резервные копии сохранятся. Для следующего запуска потребуется повторная загрузка.</p>
+<label class="check"><input id="cleanup" type="checkbox">Очистить кэш загрузок и удалить Java этой версии, если она больше не нужна</label>
+<div class="row tools"><button id="deleteNo">Нет, оставить</button><button class="stop" id="deleteYes">Да, удалить</button></div></dialog>
 <dialog id="nick"><form id="nickform"><h2>Какой у вас ник?</h2><p>Добавлю вас в белый список. В следующий раз этот браузер подставит ник сам.</p><label>Ник Java Edition<input id="nickname" autocomplete="off" placeholder="Например, Alex_01" autofocus required maxlength="16"></label><div class="row tools"><button type="button" id="nickcancel">Отмена</button><button class="primary">Продолжить</button></div></form></dialog>
 <dialog id="terms"><h2>Перед первым запуском</h2><p>Согласие сохранится на этой Станции. Вы можете изучить <a href="https://www.minecraft.net/eula" target="_blank" rel="noopener">лицензионное соглашение Minecraft</a> до запуска.</p>
 <label class="check"><input id="accept" type="checkbox">Я принимаю условия EULA Minecraft</label>
@@ -254,13 +280,13 @@ if(location.hash){history.replaceState(null,'','/');sessionStorage.setItem('acce
 const voice=new URL('http://'+location.hostname+':8080/plugins/blockport');$('voice').href=voice;
 let state=null,lock=false,page=0,last='',chosen='',offline=false;
 const mb=n=>n>=1024?(n/1024).toFixed(1)+' ГБ':n+' МБ';
-const settings=['players','view','mode','difficulty','heap','flat','users','pvp'];
+const settings=['liteMode','players','view','mode','difficulty','heap','flat','users','pvp'];
 function msg(s){$('error').hidden=!s;$('error').textContent=s||''}
 async function call(op,extra={}){
  let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Blockport':key||''},body:JSON.stringify({op,version:$('version').value||'1.12.2',...extra}),signal:AbortSignal.timeout(14000)});
  if(r.status===401)throw Error('Откройте свежую ссылку в плагине CraftNet через панель Джарвиса.');
  if(!r.ok)throw Error('Нет ответа от плагина. Проверьте подключение.');
- if(op==='export')return r.blob();
+ if(op==='export'||op==='textures')return r.blob();
  const b=await r.json();if(b.error)throw Error(b.error);return b
 }
 function opts(id,list){const e=$(id);e.replaceChildren();for(const [name,value] of list)e.add(new Option(name,value))}
@@ -273,7 +299,7 @@ function edition(d){
 }
 function enterPair(){
  const names=$('users').value.split(',').map(s=>s.trim());
- if(!$('ownerNick').value)$('ownerNick').value=names[0]||'';
+ if(!$('ownerNick').value)$('ownerNick').value=state.owner||names[0]||'';
  if(!$('friendNick').value)$('friendNick').value=names[1]||''
 }
 $('duo').onsubmit=e=>{
@@ -313,7 +339,7 @@ function setup(){
  const low=recommendation(state)==='1.12.2';
  opts('players',Array.from({length:2},(_,i)=>[i+1,i+1]));
  opts('view',Array.from({length:low?3:7},(_,i)=>[i+2,i+2]));
- opts('heap',[['Авто',0],...[192,256,320,384,512,768,1024,1280,1536].filter(n=>n<state.total-192&&(chosen==='1.12.2'||n>=320)).map(n=>[n+' МБ',n])]);
+ opts('heap',[['Авто',0],...[160,192,256,320,384,512,768,1024,1280,1536].filter(n=>n<state.total-192&&(chosen==='1.12.2'||n>=320)).map(n=>[n+' МБ',n])]);
  $('view').value=low?'2':'3';$('players').value=low?'1':'2';
 }
 let folderPath='';
@@ -324,13 +350,14 @@ function selectVersion(){
  let saved={};try{saved=JSON.parse(localStorage.getItem('bp-'+chosen)||'{}')}catch{}
  setup();$('pvp').checked=false;
  for(let id of ['flat','mode','difficulty'])$(id).selectedIndex=0;
- $('users').value='';
- for(let k of settings)if(saved[k]!==undefined){if(k==='pvp')$(k).checked=saved[k];else $(k).value=saved[k]}
+ $('users').value='';$('liteMode').checked=false;
+ for(let k of settings)if(saved[k]!==undefined){if((k==='pvp'||k==='liteMode'))$(k).checked=saved[k];else $(k).value=saved[k]}
+ if(!$('users').value.trim()&&state.owner)$('users').value=state.owner;
  if(!$('players').value)$('players').value='2';
  localStorage.setItem('bp-ver',chosen);
  paint();if(page===1)readFiles()
 }
-function save(){const o={};for(const k of settings)o[k]=k==='pvp'?$(k).checked:$(k).value;localStorage.setItem('bp-'+chosen,JSON.stringify(o));return o}
+function save(){const o={};for(const k of settings)o[k]=(k==='pvp'||k==='liteMode')?$(k).checked:$(k).value;localStorage.setItem('bp-'+chosen,JSON.stringify(o));return o}
 async function versions(){
  const {versions}=await call('catalog');
  const list=Array.from(new Set([...versions,...state.installed])).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
@@ -371,11 +398,18 @@ function paint(){
   $(id).textContent=end?'Сохранение…':busy?'Отменить':active?'■　Остановить':ready?'▶　Запустить':'↓　Подготовить';
   $(id).className=active?'stop':'primary'
  }
- $('test').disabled=lock||active||!ready;$('backup').disabled=lock||active||!ready;
+ $('liteLabel').hidden=chosen!=='1.12.2';
+ $('liteMode').disabled=lock||active||offline;
+ $('liteOpen').disabled=lock||active||offline;
+ $('liteOpen').textContent=d.installed.includes('1.12.2')?'Включить Lite':'Установить Lite';
+ $('removeJar').disabled=lock||active||offline||!ready;
+ if(liteOn())for(const k of ['flat','difficulty','view','heap','pvp'])$(k).disabled=true;
+ $('test').disabled=lock||active||!ready;$('backup').disabled=lock||active||offline;
  $('save').disabled=$('list').disabled=!online||lock;
- const cap=chosen==='1.12.2'?($('players').value==='2'?d.duoheap??d.maxheap:d.lightheap??d.maxheap):d.maxheap;
+ let cap=chosen==='1.12.2'?($('players').value==='2'?d.duoheap??d.maxheap:d.lightheap??d.maxheap):d.maxheap;
+ if(liteOn())cap=Math.min(cap,$('players').value==='2'?320:192);
  $('rec').textContent=active?'Станция работает':('Автолимит Java · '+cap+' МБ');
- $('advice').textContent=(!active&&d.available<384)?'Для 1.12.2 освободите ещё '+(384-d.available)+' МБ памяти. Остановите музыку и ненужные плагины.':
+ $('advice').textContent=(!active&&d.available<352)?'Для 1.12.2 освободите ещё '+(352-d.available)+' МБ памяти. Остановите музыку и ненужные плагины.':
  !active&&d.available<624?'Экономный режим · нажмите 01. Доступна только 1.12.2 с одним игроком, плоским миром и обзором 2 чанка.':
  (recommendation(d)==='1.12.2')?'Для этой Станции рекомендуем 1.12.2, плоский мир и одного игрока. Современные версии могут не запуститься.':'Начните с двух игроков и трёх чанков. Лимит Java зависит от свободной памяти.';
  let log=d.log.join('\n')||'Здесь появятся сообщения Java и сервера.';
@@ -414,9 +448,44 @@ $('test').onclick=()=>act('check');$('update').onclick=()=>act('refresh');
 $('save').onclick=()=>act('save-all');$('list').onclick=()=>act('list');
 $('backup').onclick=()=>{if($('export').hidden||confirm('Заменить предыдущую копию этого мира?'))act('backup')};
 $('export').onclick=async()=>{try{const blob=await call('export');const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='world-'+chosen+'.tar.gz';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}catch(e){msg(e.message)}};
+const liteOn=()=>chosen==='1.12.2'&&$('liteMode').checked;
+function liteSettings(){
+ if(!liteOn())return;
+ $('flat').value='yes';$('difficulty').value='peaceful';$('view').value='2';$('heap').value='0';$('pvp').checked=false;
+}
+$('liteMode').onchange=()=>{liteSettings();save();paint()};
+$('liteOpen').onclick=()=>{
+ $('liteNote').textContent=state.model+' · свободно '+mb(state.available)+' ОЗУ. '+(state.installed.includes('1.12.2')?'Сервер уже установлен, повторная загрузка не нужна.':'Java и сервер будут загружены на Станцию.');
+ $('liteInfo').showModal()
+};
+$('liteNo').onclick=()=>$('liteInfo').close();
+$('liteYes').onclick=async()=>{
+ $('liteInfo').close();if(lock||offline||state.phase!=='idle')return;
+ if(![...$('version').options].some(o=>o.value==='1.12.2'))return msg('Обновите список версий.');
+ if(chosen!=='1.12.2'){save();$('version').value='1.12.2';selectVersion()}
+ $('liteMode').checked=true;$('players').value='1';liteSettings();save();paint();tab(0);
+ hint('Выбран профиль Lite. После подготовки проверьте ник и нажмите «Запустить».');
+ if(!state.installed.includes(chosen))await act('prepare')
+};
+$('howLite').onclick=()=>$('liteGuide').showModal();
+$('guideDone').onclick=()=>$('liteGuide').close();
+$('textures').onclick=async()=>{
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(await call('textures'));a.download='CraftNet-8x.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+ catch(e){$('liteGuide').close();msg(e.message)}
+};
+let removing='';
+$('removeJar').onclick=()=>{
+ removing=chosen;$('deleteTitle').textContent='Удалить файлы сервера '+chosen+'?';$('cleanup').checked=false;$('deleteDialog').showModal()
+};
+$('deleteNo').onclick=()=>$('deleteDialog').close();
+$('deleteYes').onclick=async()=>{
+ $('deleteDialog').close();if(lock||offline||state.phase!=='idle'||chosen!==removing)return;
+ save();await act('remove',{confirm:removing,cleanup:$('cleanup').checked});
+ if(!state.installed.includes(removing)){await versions();hint(state.msg)}
+};
 function start(eula){
  const o=save();
- return act('start',{...o,heap:+o.heap,players:+o.players,view:+o.view,flat:o.flat==='yes',eula})
+ return act('start',{...o,lite:liteOn(),heap:+o.heap,players:+o.players,view:+o.view,flat:o.flat==='yes',eula})
 }
 function profile(){
  const light=recommendation(state)==='1.12.2';
@@ -451,10 +520,10 @@ function launchQuick(eula){
  const {target,users,players,view,duo=false,share=false}=quick;
  quick=null;
  if(chosen!==target){save();$('version').value=target;selectVersion()}
- $('auto').click();$('mode').value='survival';$('players').value=String(players);$('view').value=String(view);$('users').value=users;
+ $('auto').click();if(target==='1.12.2'&&state.available<624)$('liteMode').checked=true;$('mode').value='survival';$('players').value=String(players);$('view').value=String(view);$('users').value=users;
  const options=save();
  tab(duo?4:0);$('hint').hidden=true;
- return act('quick',{...options,version:target,users,players,view,flat:true,heap:0,eula,share})
+ return act('quick',{...options,lite:liteOn(),version:target,users,players,view,flat:true,heap:0,eula,share})
 }
 function proceed(){
  if(state.accepted)return launchQuick(false);
@@ -463,7 +532,7 @@ function proceed(){
 $('magic').onclick=()=>{
  hideTip();if(lock||offline||state.phase!=='idle')return;
  const x=profile(),ready=state.installed.includes(x.target);
- if(state.available<384)return msg('Для запуска освободите ещё '+(384-state.available)+' МБ памяти.');
+ if(state.available<352)return msg('Для запуска освободите ещё '+(352-state.available)+' МБ памяти.');
  if(state.disk<(ready?360:521))return msg('Недостаточно места. Нужно '+(ready?360:521)+' МБ на Станции.');
  if(![...$('version').options].some(o=>o.value===x.target))return msg('Обновите список версий.');
  quick=x;
@@ -483,7 +552,7 @@ $('nick').oncancel=$('terms').oncancel=()=>{quick=null};
 function go(){
  quick=null;
  if(state.phase!=='idle'){if(state.phase==='busy'||confirm('Сохранить мир и остановить сервер?'))act('stop');return}
- if(state.available<384)return msg('Недостаточно памяти. Нажмите 03 для диагностики.');
+ if(state.available<352)return msg('Недостаточно памяти. Нажмите 03 для диагностики.');
  if(state.available<624&&$('players').value==='2')return msg('Доступен один игрок. Для двух освободите ещё '+(624-state.available)+' МБ.');
  if(state.available<624&&chosen!=='1.12.2')return msg('Для этой версии нужно 624 МБ. Нажмите 01 для экономного режима.');
  if(!state.installed.includes(chosen))return act('prepare');
@@ -514,7 +583,7 @@ $('doctor').onclick=()=>{
  const d=state,l=d.msg+' '+d.log.slice(-20).join(' ');
  if(offline)return hint('Заново откройте панель через YaJarvis и проверьте Wi-Fi.');
  if(d.disk<(d.installed.includes(chosen)?360:521))return hint('Мало места. Освободите хранилище Станции и повторите.');
- if(/OutOfMemory|heap space|недостаточно памяти/i.test(l)||d.phase==='idle'&&d.available<(chosen==='1.12.2'?384:624))return hint('Не хватает памяти. Остановите музыку, приостановите голос и нажмите 01. Если памяти всё ещё мало, не запускайте сервер.');
+ if(/OutOfMemory|heap space|недостаточно памяти/i.test(l)||d.phase==='idle'&&d.available<(chosen==='1.12.2'?352:624))return hint('Не хватает памяти. Остановите музыку, приостановите голос и нажмите 01. Если памяти всё ещё мало, не запускайте сервер.');
  if(/failed to bind|address already in use/i.test(l))return hint('Порт 25565 занят. Остановите второй сервер перед запуском.');
  if(/unknownhost|timed out|failed to verify|could not resolve|не удалось скачать/i.test(l))return hint('Проверьте интернет на колонке и доступ к серверам Mojang.');
  if(/does not exist|could not add|unknown player/i.test(l))return hint('Сервер не нашёл профиль. Сверьте ник с именем в Java Edition.');

@@ -12,3 +12,5 @@
 *.log
 
 /tailnet/
+
+/owner.nick

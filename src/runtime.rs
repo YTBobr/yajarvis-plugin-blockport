@@ -338,3 +338,97 @@ mod tests {
         assert!(catalog().unwrap()["versions"].as_array().unwrap().len() > 10);
     }
 }
+
+// Only managed downloads can be removed. Never descend into live or backups.
+pub fn remove_downloads(root: &Path, v: &str, cleanup: bool) -> Result<String> {
+    ensure!(valid(v), "Неверная версия");
+    let servers = root.join("servers");
+    let dir = servers.join(v);
+    for p in [&servers, &dir] {
+        ensure!(p.symlink_metadata()?.is_dir(), "Ожидалась папка версии");
+    }
+    let major = fs::read_to_string(dir.join("ready"))?;
+    ensure!(
+        matches!(major.as_str(), "17" | "21" | "25"),
+        "Неизвестный пакет Java"
+    );
+    let mut shared = false;
+    let mut other = false;
+    for f in fs::read_dir(&servers)? {
+        let f = f?;
+        if f.path() == dir || !f.path().join("ready").exists() {
+            continue;
+        }
+        other = true;
+        if fs::read_to_string(f.path().join("ready"))? == major {
+            shared = true
+        }
+    }
+    for name in ["ready", "server.jar", "log4j-safe.xml"] {
+        let p = dir.join(name);
+        if p.try_exists()? {
+            fs::remove_file(p)?
+        }
+    }
+    if cleanup {
+        let cache = root.join("cache");
+        if cache.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            for f in fs::read_dir(cache)? {
+                let f = f?;
+                let name = f.file_name();
+                let n = name.to_string_lossy();
+                if f.file_type()?.is_file()
+                    && (n == "partial"
+                        || matches!(n.len(), 40 | 64) && n.bytes().all(|c| c.is_ascii_hexdigit()))
+                {
+                    fs::remove_file(f.path())?
+                }
+            }
+        }
+        let java = root.join(format!("java{major}"));
+        if !shared && java.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            fs::remove_dir_all(java)?
+        }
+        let deps = root.join("deps");
+        if !other && deps.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            fs::remove_dir_all(deps)?
+        }
+    }
+    let note = if cleanup && shared {
+        " Общая Java нужна другой версии."
+    } else {
+        ""
+    };
+    Ok(format!(
+        "Файлы сервера {v} удалены. Мир и копии сохранены.{note}"
+    ))
+}
+#[cfg(test)]
+mod cleanup_tests {
+    use super::*;
+    #[test]
+    fn cleanup_preserves_world() {
+        let root = std::env::temp_dir().join(format!("craftnet-check-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        for v in ["1.12.2", "1.18.2"] {
+            let d = root.join("servers").join(v);
+            fs::create_dir_all(d.join("live/world")).unwrap();
+            for n in ["live/world/level.dat", "server.jar", "ready"] {
+                fs::write(d.join(n), "17").unwrap();
+            }
+        }
+        for name in ["java17", "deps", "backups", "cache"] {
+            fs::create_dir(root.join(name)).unwrap();
+        }
+        assert!(remove_downloads(&root, "../", true).is_err());
+        remove_downloads(&root, "1.12.2", true).unwrap();
+        assert!(root.join("java17").exists() && !root.join("servers/1.12.2/server.jar").exists());
+        remove_downloads(&root, "1.18.2", true).unwrap();
+        assert!(!root.join("java17").exists() && !root.join("deps").exists());
+        assert!(
+            root.join("servers/1.12.2/live/world/level.dat").exists()
+                && root.join("backups").exists()
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+}

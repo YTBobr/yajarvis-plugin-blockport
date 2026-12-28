@@ -53,7 +53,7 @@ pub fn budget(mem: u64) -> u64 {
     (mem.saturating_sub(224) / 32 * 32).min(1536)
 }
 pub fn capacity(v: &str, mem: u64) -> u64 {
-    if v == "1.12.2" && mem >= 384 && mem < 624 {
+    if v == "1.12.2" && mem >= 352 && mem < 624 {
         return ((mem - 192) / 32 * 32).min(320);
     }
     budget(mem)
@@ -234,8 +234,8 @@ pub fn player(n: &str) -> bool {
 pub fn preflight(s: &Port, v: &str) -> Result<String> {
     ensure!(runtime::ready(v), "Подготовьте версию");
     ensure!(
-        resources().1 >= if v == "1.12.2" { 384 } else { 440 } && resources().2 >= 250,
-        "Для проверки нужно 384 МБ памяти на 1.12.2 или 440 МБ на других версиях и 250 МБ места"
+        resources().1 >= if v == "1.12.2" { 352 } else { 440 } && resources().2 >= 250,
+        "Для проверки нужно 352 МБ памяти на 1.12.2 или 440 МБ на других версиях и 250 МБ места"
     );
     let dir = home(v);
     safe_dir(&dir)?;
@@ -326,8 +326,14 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
         q["players"].as_u64().unwrap_or(1),
         capacity(v, mem),
     );
-    let minimum = if v == "1.12.2" { 192 } else { 320 };
+    let minimum = if v == "1.12.2" { 160 } else { 320 };
     let compact = mem < 624;
+    let lite = v == "1.12.2" && (q["lite"] == true || compact);
+    let cap = if lite {
+        cap.min(if q["players"] == 2 { 320 } else { 192 })
+    } else {
+        cap
+    };
     if compact && v == "1.12.2" {
         ensure!(
             q["flat"] != false
@@ -339,7 +345,7 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
     ensure!(free >= 360, "Нужно минимум 360 МБ свободного места");
     ensure!(
         cap >= minimum,
-        "Недостаточно памяти. Нужно 384 МБ для 1.12.2 или 624 МБ для остальных версий."
+        "Недостаточно памяти. Нужно 352 МБ для 1.12.2 или 624 МБ для остальных версий."
     );
     let heap = q["heap"]
         .as_u64()
@@ -373,6 +379,13 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
             } else if q["flat"] != false {
                 props.push_str("generate-structures=false\ngenerator-settings={\"layers\":[{\"block\":\"minecraft:bedrock\",\"height\":1},{\"block\":\"minecraft:dirt\",\"height\":2},{\"block\":\"minecraft:grass_block\",\"height\":1}],\"biome\":\"minecraft:plains\",\"structures\":{\"structures\":{}}}\n");
             }
+            if lite {
+                props = props.replace(
+                    "network-compression-threshold=512",
+                    "network-compression-threshold=1024",
+                );
+                props.push_str("snooper-enabled=false\nspawn-monsters=false\n");
+            }
             props
         }),
         ("eula.txt", "eula=true\n".to_owned()),
@@ -397,13 +410,21 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
         .env("HOME", &dir)
         .env("TMPDIR", &dir)
         .args([
-            "-Xms96M",
+            if lite { "-Xms48M" } else { "-Xms96M" },
             &format!("-Xmx{heap}M"),
             "-XX:+UseSerialGC",
             "-XX:ActiveProcessorCount=2",
             "-XX:ReservedCodeCacheSize=32m",
-            "-XX:MaxNewSize=48m",
-            "-XX:MaxDirectMemorySize=64m",
+            if lite {
+                "-XX:MaxNewSize=32m"
+            } else {
+                "-XX:MaxNewSize=48m"
+            },
+            if lite {
+                "-XX:MaxDirectMemorySize=32m"
+            } else {
+                "-XX:MaxDirectMemorySize=64m"
+            },
             "-XX:+ExitOnOutOfMemoryError",
             "-XX:-UsePerfData",
             "-Djava.awt.headless=true",
@@ -550,7 +571,8 @@ mod tests {
             assert!(!subfolder(bad));
         }
         assert_eq!(budget(100), 0);
-        assert_eq!(capacity("1.12.2", 383), 0);
+        assert_eq!(capacity("1.12.2", 351), 0);
+        assert_eq!(capacity("1.12.2", 352), 160);
         assert_eq!(capacity("1.12.2", 384), 192);
         assert_eq!(capacity("1.16.5", 500), 0);
         assert_eq!(capacity("1.12.2", 512), 320);

@@ -198,6 +198,19 @@ async fn api(
     if !valid {
         return StatusCode::UNAUTHORIZED.into_response();
     }
+    if q["op"] == "textures" {
+        return (
+            [
+                ("content-type", "application/zip"),
+                (
+                    "content-disposition",
+                    "attachment; filename=CraftNet-8x.zip",
+                ),
+            ],
+            include_bytes!("../CraftNet-8x.zip").as_slice(),
+        )
+            .into_response();
+    }
     if q["op"] == "export" {
         if let Ok(v) = runtime::id(&q) {
             if let Ok(f) = tokio::fs::File::open(format!("backups/{v}.tar.gz")).await {
@@ -227,8 +240,19 @@ fn dispatch(s: Port, q: Value) -> Result<Value> {
             let (total, available, free) = resources();
             let m = s.lock();
             return Ok(
-                json!({"model":station().name,"device":station().id,"friend":m.friend.status(),"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"lightheap":server::limit_heap(station().id,"1.12.2",1,server::capacity("1.12.2",available)),"duoheap":server::limit_heap(station().id,"1.12.2",2,server::capacity("1.12.2",available)),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
+                json!({"owner":fs::read_to_string("owner.nick").ok().map(|n|n.trim().to_owned()).filter(|n|server::player(n)),"model":station().name,"device":station().id,"friend":m.friend.status(),"total":total,"available":available,"disk":free,"ip":m.address,"phase":m.phase,"msg":m.msg,"version":m.version,"age":m.since.map(|i|i.elapsed().as_secs()),"rss":m.rss,"log":m.log,"arch":runtime::arch(),"accepted":Path::new("eula.accepted").exists(),"installed":runtime::installed(),"lightheap":server::limit_heap(station().id,"1.12.2",1,server::capacity("1.12.2",available)),"duoheap":server::limit_heap(station().id,"1.12.2",2,server::capacity("1.12.2",available)),"maxheap":server::budget(available),"cores":std::thread::available_parallelism().map_or(1,|v|v.get())}),
             );
+        }
+        "remove" => {
+            let v = runtime::id(&q)?;
+            ensure!(q["confirm"] == v, "Подтвердите удаление");
+            let mut m = s.lock();
+            ensure!(
+                m.phase == "idle",
+                "Остановите сервер и дождитесь завершения"
+            );
+            ensure!(runtime::ready(v), "Версия не установлена");
+            m.msg = runtime::remove_downloads(Path::new("."), v, q["cleanup"] == true)?;
         }
         "catalog" => return runtime::catalog(),
         "files" => return server::files(runtime::id(&q)?, q["path"].as_str().unwrap_or("")),
