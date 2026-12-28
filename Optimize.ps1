@@ -15,7 +15,7 @@ try{
  $w.Write('{"pack":{"pack_format":3,"description":"CraftNet Lite 8x - local use"}}')
  $w.Dispose()
  foreach($entry in $src.Entries){
-  if($entry.FullName -notmatch '^assets/minecraft/textures/(items|blocks)/[a-z0-9_]+\.png(\.mcmeta)?$'){continue}
+  if($entry.FullName -notmatch '^assets/minecraft/textures/(items|blocks|entity(?:/[a-z0-9_]+)*)/[a-z0-9_]+\.png(\.mcmeta)?$'){continue}
   $stream=$entry.Open()
   try{
    if($entry.FullName.EndsWith('.mcmeta')){
@@ -25,16 +25,22 @@ try{
    }
    $img=[Drawing.Bitmap]::new($stream)
    try{
-    if($img.Width -lt 16 -or $img.Height % $img.Width -ne 0){continue}
-    $h=8*$img.Height/$img.Width
-    $small=[Drawing.Bitmap]::new(8,$h)
+    $entity=$entry.FullName -match "/textures/entity/"
+    if($entity){
+     if($img.Width -lt 32 -or $img.Height -lt 16 -or $img.Width % 2 -ne 0 -or $img.Height % 2 -ne 0){continue}
+     $width=$img.Width/2;$h=$img.Height/2
+    }else{
+     if($img.Width -lt 16 -or $img.Height % $img.Width -ne 0){continue}
+     $width=8;$h=8*$img.Height/$img.Width
+    }
+    $small=[Drawing.Bitmap]::new($width,$h)
     try{
      $g=[Drawing.Graphics]::FromImage($small)
      $g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
      $g.PixelOffsetMode=[Drawing.Drawing2D.PixelOffsetMode]::Half
-     $g.DrawImage($img,0,0,8,$h)
+     $g.DrawImage($img,0,0,$width,$h)
      $g.Dispose()
-     if($img.Width -eq 16){
+     if($img.Width -eq 16 -and !$entity){
       for($y=0;$y -lt $h;$y++){
        for($x=0;$x -lt 8;$x++){
         if($small.GetPixel($x,$y).A -gt 0){continue}
