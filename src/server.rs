@@ -787,6 +787,7 @@ pub fn library(s: &Port, v: &str, q: &Value) -> Result<Value> {
             let data = q["data"].as_str().unwrap_or("");
             ensure!(
                 resources().2 > 510
+                    && off <= 67108864
                     && off + data.len() as u64 / 2 <= 67108864
                     && data.len() % 2 == 0
                     && data.is_ascii(),
@@ -896,7 +897,11 @@ fn unpack(path: &Path, stage: &Path) -> Result<()> {
         region |= out.starts_with(world.join("region")) && len >= 8192;
     }
     ensure!(
-        region && fs::read(world.join("level.dat"))?.starts_with(&[31, 139]),
+        region && {
+            let mut header = [0u8; 2];
+            fs::File::open(world.join("level.dat"))?.read_exact(&mut header)?;
+            header == [31, 139]
+        },
         "Нужны level.dat и регионы Java Edition"
     );
     Ok(())

@@ -60,7 +60,7 @@ impl Port {
             socket.set_nonblocking(true)?;
             let tcp = tokio::net::TcpListener::from_std(socket)?;
             let app=Router::new().route("/",get(||async{([("cache-control","no-store"),("x-frame-options","DENY"),("referrer-policy","no-referrer"),("content-security-policy","default-src 'self'; connect-src 'self' https://api.modrinth.com; img-src 'self' https://cdn.modrinth.com data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")],Html(include_str!("../web/index.html")))}))
-            .route("/api",post(api)).layer(axum::extract::DefaultBodyLimit::max(4096)).with_state(self.clone());
+            .route("/api",post(api)).layer(axum::extract::DefaultBodyLimit::max(528384)).with_state(self.clone());
             tokio::spawn(async move {
                 let _ =
                     axum::serve(tcp, app.into_make_service_with_connect_info::<SocketAddr>()).await;
