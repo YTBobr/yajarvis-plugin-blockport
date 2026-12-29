@@ -268,7 +268,10 @@ fn mod_download(q: &Value) -> Result<(String, Vec<u8>)> {
     );
     ensure!(runtime::valid_version(version), "Неверная версия");
     ensure!(
-        matches!(loader, "forge" | "fabric" | "quilt" | "neoforge"),
+        matches!(
+            loader,
+            "forge" | "fabric" | "quilt" | "neoforge" | "paper" | "spigot" | "bukkit"
+        ),
         "Выберите загрузчик"
     );
     let client = reqwest::blocking::Client::builder()
