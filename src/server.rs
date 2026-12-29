@@ -30,6 +30,8 @@ pub fn java(n: u64) -> Result<Command> {
     // Never let a downloaded JVM inherit root, extra groups, or a terminal.
     unsafe {
         c.pre_exec(|| {
+            // Only the child changes priority. Keep the system audio scheduler responsive.
+            libc::setpriority(libc::PRIO_PROCESS, 0, -3);
             if libc::geteuid() == 0
                 && (libc::setgroups(0, std::ptr::null()) != 0
                     || libc::setgid(UID) != 0
@@ -59,7 +61,7 @@ pub fn capacity(v: &str, mem: u64) -> u64 {
     budget(mem)
 }
 fn home(v: &str) -> PathBuf {
-    Path::new("servers").join(v).join("live")
+    root(v).join(profile(v))
 }
 fn safe_dir(p: &Path) -> Result<()> {
     if !p.exists() {
@@ -251,7 +253,7 @@ pub fn preflight(s: &Port, v: &str) -> Result<String> {
     if runtime::legacy(v) {
         let flag = runtime::logging(base)?;
         ensure!(
-            base.join("server.jar").metadata()?.len() > 0
+            base.join(engine(v)).metadata()?.len() > 0
                 && java(n)?
                     .arg(flag)
                     .args(["-Xmx80M", "-version"])
@@ -278,7 +280,7 @@ pub fn preflight(s: &Port, v: &str) -> Result<String> {
             "-Djava.io.tmpdir=.",
             "-jar",
         ])
-        .arg(base.join("server.jar"))
+        .arg(base.join(engine(v)))
         .arg("--help")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -372,7 +374,7 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
     let dir = home(v);
     safe_dir(&dir)?;
     let n = fs::read_to_string(dir.parent().unwrap().join("ready"))?.parse::<u64>()?;
-    let jar = dir.parent().unwrap().join("server.jar").canonicalize()?;
+    let jar = dir.parent().unwrap().join(engine(v)).canonicalize()?;
     let dir = dir.canonicalize()?;
     let tmp = dir.parent().unwrap().join("config.tmp");
     for (name, data) in [
@@ -417,7 +419,11 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
             if lite { "-Xms48M" } else { "-Xms96M" },
             &format!("-Xmx{heap}M"),
             "-XX:+UseSerialGC",
-            "-XX:ActiveProcessorCount=2",
+            if std::thread::available_parallelism().is_ok_and(|n| n.get() >= 4) {
+                "-XX:ActiveProcessorCount=3"
+            } else {
+                "-XX:ActiveProcessorCount=2"
+            },
             "-XX:ReservedCodeCacheSize=32m",
             if lite {
                 "-XX:MaxNewSize=32m"
@@ -524,6 +530,26 @@ pub fn run(s: &Port, v: &str, q: &Value) -> Result<String> {
         match rx.recv_timeout(Duration::from_secs(1)) {
             Ok(line) if stopping.is_none() && line == "@ready" && !ready => {
                 ready = true;
+                if q["private_test"] != true && !users.is_empty() {
+                    let mut last = json!({});
+                    for key in [
+                        "version",
+                        "players",
+                        "users",
+                        "view",
+                        "lite",
+                        "flat",
+                        "mode",
+                        "difficulty",
+                        "pvp",
+                        "heap",
+                    ] {
+                        last[key] = q[key].clone();
+                    }
+                    if fs::write("launch.tmp", last.to_string()).is_ok() {
+                        let _ = fs::rename("launch.tmp", "last-launch.json");
+                    }
+                }
                 for u in &users {
                     let _ = writeln!(stdin, "whitelist add {u}");
                 }
@@ -636,5 +662,254 @@ mod tests {
         ] {
             assert!(p.contains(key))
         }
+    }
+}
+
+fn root(v: &str) -> PathBuf {
+    Path::new("servers").join(v)
+}
+fn profile(v: &str) -> String {
+    fs::read_to_string(root(v).join("active"))
+        .ok()
+        .filter(|x| matches!(x.as_str(), "paper" | "fabric" | "map"))
+        .unwrap_or("live".into())
+}
+fn engine(v: &str) -> &'static str {
+    match profile(v).as_str() {
+        "paper" => "paper.jar",
+        "fabric" => "fabric.jar",
+        _ => "server.jar",
+    }
+}
+fn addon_dir(v: &str) -> Result<PathBuf> {
+    let sub = match profile(v).as_str() {
+        "paper" => "plugins",
+        "fabric" => "mods",
+        _ => bail!("Выберите Paper или Fabric"),
+    };
+    let path = home(v);
+    safe_dir(&path)?;
+    let d = path.join(sub);
+    safe_dir(&d)?;
+    chown(&d, Some(UID), Some(UID))?;
+    Ok(d)
+}
+fn slug(x: &str) -> bool {
+    !x.is_empty()
+        && x.len() <= 64
+        && x.bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+}
+pub fn inventory(v: &str) -> Result<Value> {
+    let mut files = vec![];
+    if matches!(profile(v).as_str(), "fabric" | "paper") {
+        for f in fs::read_dir(home(v).join(if profile(v) == "paper" {
+            "plugins"
+        } else {
+            "mods"
+        }))
+        .into_iter()
+        .flatten()
+        .flatten()
+        {
+            let name = f.file_name().to_string_lossy().to_string();
+            if name.starts_with("cn-") && name.ends_with(".jar") {
+                files.push(name)
+            }
+        }
+    }
+    files.sort();
+    Ok(
+        json!({"active":profile(v),"files":files,"map":root(v).join("map/world/level.dat").is_file(),"ready":runtime::ready(v)}),
+    )
+}
+pub fn library(s: &Port, v: &str, q: &Value) -> Result<Value> {
+    ensure!(runtime::ready(v), "Подготовьте версию на вкладке сервера");
+    let base = root(v);
+    let active = profile(v);
+    let action = q["action"].as_str().unwrap_or("");
+    let mut next = active.clone();
+    match action {
+        "switch" => {
+            next = q["target"].as_str().unwrap_or("").into();
+            match next.as_str() {
+                "live" => {}
+                "map" => ensure!(base.join("map/world/level.dat").is_file(), "Загрузите ZIP"),
+                "paper" | "fabric" => {
+                    ensure!(v == "1.18.2", "Ядра доступны для 1.18.2");
+                    let (url, hash) = if next == "paper" {
+                        (
+                            "https://fill-data.papermc.io/v1/objects/0578f18f4d632b494b468ec56b3b414b5b56fea087ee7d39cf6dcdf4c9d01f05/paper-1.18.2-388.jar",
+                            "0578f18f4d632b494b468ec56b3b414b5b56fea087ee7d39cf6dcdf4c9d01f05",
+                        )
+                    } else {
+                        (
+                            "https://meta.fabricmc.net/v2/versions/loader/1.18.2/0.16.14/1.0.3/server/jar",
+                            "00bb5ba31240969b57f755abbbc92a0d296332083e1c51be7db52e919bf4c1ce",
+                        )
+                    };
+                    ensure!(resources().2 > 520, "Нужно 520 МБ места");
+                    let src = runtime::fetch(s, url, hash, &next)?;
+                    fs::copy(src, base.join("engine.tmp"))?;
+                    fs::rename(base.join("engine.tmp"), base.join(format!("{next}.jar")))?;
+                    let dir = base.join(&next);
+                    safe_dir(&dir)?;
+                    if next == "fabric" {
+                        let dest = dir.join("server.jar");
+                        if !dest.exists() && !dest.is_symlink() {
+                            fs::copy(base.join("server.jar"), dest)?;
+                        }
+                    }
+                }
+                _ => bail!("Нет такого профиля"),
+            }
+        }
+        "install" | "uninstall" => {
+            let id = q["project"].as_str().unwrap_or("");
+            ensure!(
+                slug(id) && q["loader"] == active && q["game"] == v,
+                "Проверьте версию и ядро"
+            );
+            let target = addon_dir(v)?.join(format!("cn-{id}.jar"));
+            if action == "install" {
+                ensure!(resources().2 > 450, "Мало места");
+                let (_, bytes) = mod_download(q)?;
+                let tmp = base.join("addon.tmp");
+                fs::write(&tmp, bytes)?;
+                fs::rename(tmp, target)?;
+            } else {
+                fs::remove_file(target)?;
+            }
+        }
+        "chunk" => {
+            let path = base.join("upload.zip");
+            let off = q["offset"].as_u64().context("Нет позиции")?;
+            let data = q["data"].as_str().unwrap_or("");
+            ensure!(
+                resources().2 > 510
+                    && off + data.len() as u64 / 2 <= 67108864
+                    && data.len() % 2 == 0
+                    && data.is_ascii(),
+                "Лимит ZIP 64 МБ, нужно 510 МБ места"
+            );
+            let buf = (0..data.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&data[i..i + 2], 16))
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            let mut f = if off == 0 {
+                fs::File::create(path)?
+            } else {
+                fs::OpenOptions::new().append(true).open(path)?
+            };
+            ensure!(f.metadata()?.len() == off, "Повторите передачу");
+            f.write_all(&buf)?;
+            return Ok(json!({"ok":true}));
+        }
+        "import" => {
+            ensure!(
+                !base.join("map").exists(),
+                "Карта уже установлена. Сначала сохраните её и удалите из библиотеки."
+            );
+            let path = base.join("upload.zip");
+            let stage = base.join("map-stage");
+            if stage.exists() {
+                fs::remove_dir_all(&stage)?;
+            }
+            let result = unpack(&path, &stage);
+            let _ = fs::remove_file(path);
+            if let Err(e) = result {
+                let _ = fs::remove_dir_all(stage);
+                return Err(e);
+            }
+            fs::rename(stage, base.join("map"))?;
+            next = "map".into();
+        }
+        "delete-map" => {
+            ensure!(
+                active != "map" && q["confirm"] == v,
+                "Сначала вернитесь к Vanilla"
+            );
+            fs::remove_dir_all(base.join("map"))?;
+        }
+        _ => bail!("Неизвестное действие"),
+    }
+    if active != next {
+        fs::write(base.join("active.tmp"), next)?;
+        fs::rename(base.join("active.tmp"), base.join("active"))?;
+    }
+    inventory(v)
+}
+fn map_file(name: &str) -> bool {
+    if name == "level.dat" {
+        return true;
+    }
+    let Some((folder, file)) = name.rsplit_once('/') else {
+        return false;
+    };
+    let folder = folder
+        .strip_prefix("DIM-1/")
+        .or_else(|| folder.strip_prefix("DIM1/"))
+        .unwrap_or(folder);
+    matches!(folder, "region" | "entities" | "poi")
+        && file.starts_with("r.")
+        && file.ends_with(".mca")
+        && file
+            .bytes()
+            .all(|x| x.is_ascii_alphanumeric() || matches!(x, b'.' | b'-'))
+}
+fn unpack(path: &Path, stage: &Path) -> Result<()> {
+    let mut zip = zip::ZipArchive::new(fs::File::open(path)?).context("Нужен ZIP Java Edition")?;
+    ensure!(zip.len() <= 4096, "Слишком много файлов");
+    let roots = zip
+        .file_names()
+        .filter(|x| *x == "level.dat" || x.ends_with("/level.dat"))
+        .map(|x| x.trim_end_matches("level.dat").to_owned())
+        .collect::<Vec<_>>();
+    ensure!(
+        roots.len() == 1,
+        "В архиве нужен ровно один мир с level.dat"
+    );
+    let world = stage.join("world");
+    fs::create_dir_all(&world)?;
+    let mut left = 128 * 1024 * 1024u64;
+    let mut region = false;
+    for i in 0..zip.len() {
+        let mut f = zip.by_index(i)?;
+        let Some(name) = f.name().strip_prefix(&roots[0]) else {
+            continue;
+        };
+        if !map_file(name) {
+            continue;
+        }
+        ensure!(f.size() <= left, "Карта больше 128 МБ");
+        let out = world.join(name);
+        let parent = out.parent().unwrap();
+        fs::create_dir_all(parent)?;
+        for d in parent.ancestors().take_while(|d| *d != stage) {
+            chown(d, Some(UID), Some(UID))?;
+        }
+        let mut dest = fs::File::create_new(&out)?;
+        let len = std::io::copy(&mut (&mut f).take(left + 1), &mut dest)?;
+        ensure!(len == f.size() && len <= left, "Ошибка размера");
+        left -= len;
+        chown(&out, Some(UID), Some(UID))?;
+        region |= out.starts_with(world.join("region")) && len >= 8192;
+    }
+    ensure!(
+        region && fs::read(world.join("level.dat"))?.starts_with(&[31, 139]),
+        "Нужны level.dat и регионы Java Edition"
+    );
+    Ok(())
+}
+#[test]
+fn map_paths() {
+    assert!(map_file("DIM-1/region/r.-1.0.mca"));
+    for name in [
+        "../level.dat",
+        "region/../../r.1.mca",
+        "plugins/a.jar",
+        "/region/r.0.0.mca",
+    ] {
+        assert!(!map_file(name))
     }
 }

@@ -15,10 +15,10 @@ index 892fe3a..f8c38d5 100644
      pub fn mic_boost_db(&self) -> i64 { self.hot.mic_boost_db.load(Ordering::Relaxed) }
 diff --git a/jarvis/core/src/web/blockport.rs b/jarvis/core/src/web/blockport.rs
 new file mode 100644
-index 0000000..8e0740d
+index 0000000..78b61bd
 --- /dev/null
 +++ b/jarvis/core/src/web/blockport.rs
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,92 @@
 +use super::{App, standalone};
 +use axum::{Json, extract::State};
 +use serde_json::{Value,json};
@@ -80,6 +80,22 @@ index 0000000..8e0740d
 +    match result {Ok(restarting)=>Json(json!({"ok":true,"restarting":restarting})),Err(error)=>Json(json!({"error":error}))}
 +}
 +pub fn monitor(a:App) {
++    let ring=a.clone();
++    tokio::spawn(async move {
++        use crate::led::Mode;
++        let path=ring.data_dir.join("plugins/blockport/data/panel-ring");
++        loop {
++            tokio::time::sleep(Duration::from_millis(1800)).await;
++            if age(&path)>=5 || ring.engine.leds.phase()!=Mode::Off { continue }
++            let color=match std::fs::read_to_string(&path).as_deref(){
++                Ok("online")=>"#00ff32",
++                Ok("starting"|"busy")=>"#ffb800",
++                Ok("idle"|"stopping")=>"#ff0000",
++                _=>continue
++            };
++            ring.engine.leds.show_with_style(Mode::Thinking,color,42,Some("builtin"),Duration::from_millis(1750));
++        }
++    });
 +    QUIET.store(marker(&a).exists(),Ordering::Release);
 +    tokio::spawn(async move {
 +        let mut seen=false;
@@ -227,3 +243,51 @@ diff --git a/jarvisd/ui/src/routes/plugins/components/PluginPage.svelte b/jarvis
  
  <section class="sec">
    <div class="sec-h"><h2>Плагин</h2></div>
+diff --git a/jarvis/core/src/engine.rs b/jarvis/core/src/engine.rs
+--- a/jarvis/core/src/engine.rs
++++ b/jarvis/core/src/engine.rs
+@@ -6413,6 +6456,8 @@ impl Engine {
+         let w1 = Arc::downgrade(self);
+         let w2 = Arc::downgrade(self);
+         let last_jarvis_req = std::sync::Mutex::new(None::<Instant>);
++        let craft_epoch = Arc::new(std::sync::atomic::AtomicU64::new(0));
++        let craft_last = Arc::new(std::sync::Mutex::new(None::<(String, Instant)>));
+         let last_volume = std::sync::Mutex::new(None::<i64>);
+         self.leds.set_alice_timer(alice::last_display_timer());
+         alice::follow_logs(vec![
+@@ -6425,6 +6470,35 @@ impl Engine {
+                     *last_jarvis_req.lock().unwrap() = Some(Instant::now());
+                 }
+                 e.observe_alice_interaction(line, Instant::now());
++                if let Some((_, tail)) = line.split_once("onRequestStateChanged: LISTENING, recognizedPhrase='") {
++                    let epoch=craft_epoch.fetch_add(1,Ordering::Relaxed)+1;
++                    let raw=tail.trim_end_matches(['\'', '.', '!', '?', ' ']).to_lowercase();
++                    let cmd=raw.strip_prefix("алиса").unwrap_or(&raw).trim_start_matches([',',' ']).to_owned();
++                    if matches!(cmd.as_str(),"включи сервер"|"запусти сервер"|"останови сервер"|"выключи сервер"|"статус сервера"|"включи сервер майнкрафт"|"выключи сервер майнкрафт"|"запусти сервер майнкрафт"|"останови сервер майнкрафт"|"статус сервера майнкрафт") {
++                        let seq=craft_epoch.clone();
++                        let last=craft_last.clone();
++                        let engine=e.clone();
++                        e.rt.spawn(async move {
++                            tokio::time::sleep(Duration::from_millis(650)).await;
++                            if seq.load(Ordering::Relaxed)!=epoch {return}
++                            {
++                                let mut prev=last.lock().unwrap();
++                                if prev.as_ref().is_some_and(|(text,at)|text==&cmd && at.elapsed()<Duration::from_secs(5)){return}
++                                *prev=Some((cmd.clone(),Instant::now()));
++                            }
++                            if let crate::plugins::CommandOutcome::Handled(answer)=engine.host.command_outcome(&cmd,None).await
++                                && !answer.is_empty() && seq.load(Ordering::Relaxed)==epoch {
++                                tokio::task::spawn_blocking(move || {
++                                    alice::stop_conversation();
++                                    std::thread::sleep(Duration::from_millis(180));
++                                    if let Err(err)=alice::vocalize(&answer,Duration::from_secs(12),||seq.load(Ordering::Relaxed)!=epoch){
++                                         log::warn!("CraftNet: ответ Алисы: {err}");
++                                    }
++                                });
++                            }
++                        });
++                    }
++                }
+                 if let Some((volume, button)) = parse_alice_volume(line) {
+                     let before = last_volume.lock().unwrap().replace(volume);
+                     let dir = if before.is_some_and(|old| volume < old) { -1 } else { 1 };

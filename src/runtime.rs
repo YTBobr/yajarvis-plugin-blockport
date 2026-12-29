@@ -64,7 +64,7 @@ pub fn installed() -> Vec<String> {
 }
 fn client(seconds: u64) -> Result<reqwest::blocking::Client> {
     Ok(reqwest::blocking::Client::builder()
-        .user_agent("Blockport/1.0 (YaJarvis)")
+        .user_agent("CraftNet/2.5 (github.com/YTBobr/yajarvis-plugin-blockport)")
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(14))
@@ -123,7 +123,7 @@ pub fn refresh() -> Result<String> {
     fs::rename("versions.tmp", "versions.json")?;
     Ok("Каталог обновлён".into())
 }
-fn fetch(s: &Port, url: &str, hash: &str, label: &str) -> Result<std::path::PathBuf> {
+pub fn fetch(s: &Port, url: &str, hash: &str, label: &str) -> Result<std::path::PathBuf> {
     ensure!(
         matches!(hash.len(), 40 | 64) && hash.bytes().all(|b| b.is_ascii_hexdigit()),
         "Нет контрольной суммы"
@@ -133,6 +133,8 @@ fn fetch(s: &Port, url: &str, hash: &str, label: &str) -> Result<std::path::Path
             "https://launcher.mojang.com/v1/objects/",
             "https://piston-data.mojang.com/",
             "https://cdn.azul.com/zulu/bin/",
+            "https://meta.fabricmc.net/",
+            "https://fill-data.papermc.io/",
             "https://dl-cdn.alpinelinux.org/"
         ]
         .iter()

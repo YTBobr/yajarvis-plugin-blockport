@@ -79,6 +79,60 @@ impl Port {
         m.sessions.push((Instant::now(), token.clone()));
         Ok(format!("http://{ip}:{PORT}/#{token}"))
     }
+    fn voice(&self, text: &str) -> Result<Option<String>> {
+        let cmd = text.strip_suffix(" майнкрафт").unwrap_or(text);
+        let phase = self.lock().phase.clone();
+        let reply = match cmd {
+            "включи сервер" | "запусти сервер" => {
+                if phase == "online" {
+                    "Сервер уже работает.".into()
+                } else if phase != "idle" {
+                    "Сейчас выполняется другая задача.".into()
+                } else {
+                    let mut q: Value = if Path::new("last-launch.json").is_file() {
+                        serde_json::from_slice(&fs::read("last-launch.json")?)?
+                    } else {
+                        let owner = fs::read_to_string("owner.nick")
+                            .context("Сначала запустите сервер из панели с вашим ником")?;
+                        ensure!(server::player(owner.trim()), "Укажите ник в панели");
+                        json!({"version":"1.12.2","players":1,"users":owner.trim(),"view":2,"lite":true,"flat":true,"mode":"creative","difficulty":"peaceful"})
+                    };
+                    let v = runtime::id(&q)?;
+                    ensure!(runtime::ready(v), "Подготовьте версию сервера в панели");
+                    ensure!(
+                        server::capacity(v, resources().1) > 0,
+                        "Не хватает свободной памяти"
+                    );
+                    q["op"] = json!("start");
+                    q["share"] = json!(false);
+                    q["eula"] = json!(false);
+                    dispatch(self.clone(), q)?;
+                    "Запускаю сервер Майнкрафт.".into()
+                }
+            }
+            "выключи сервер" | "останови сервер" => match phase.as_str()
+            {
+                "online" | "starting" => {
+                    self.send("stop")?;
+                    "Сохраняю мир и выключаю сервер.".into()
+                }
+                "idle" => "Сервер уже выключен.".into(),
+                "stopping" => "Уже сохраняю мир.".into(),
+                _ => "Идёт подготовка. Повторите после запуска.".into(),
+            },
+            "статус сервера" | "статус майнкрафта" | "как там майнкрафт" => {
+                match phase.as_str() {
+                    "online" => "Сервер работает.",
+                    "idle" => "Сервер выключен.",
+                    "stopping" => "Сохраняю мир.",
+                    _ => "Сервер готовится к запуску.",
+                }
+                .into()
+            }
+            _ => return Ok(None),
+        };
+        Ok(Some(reply))
+    }
     fn summary(&self) -> String {
         let m = self.lock();
         format!(
@@ -161,14 +215,11 @@ impl Plugin for Port {
                 Some("panel")=>self.issue().unwrap_or_else(|e|e.to_string()),
                 Some("stop")=>self.send("stop").map(|_|"Запрошена остановка".into()).unwrap_or_else(|e|e.to_string()),
                 _=>self.summary()}}),
-            "command"
-                if matches!(
-                    p.as_str(),
-                    Some("статус майнкрафта" | "статус сервера майнкрафт" | "как там майнкрафт")
-                ) =>
-            {
-                json!(self.summary())
-            }
+            "command" => match self.voice(p.as_str().unwrap_or("")) {
+                Ok(Some(reply)) => json!(reply),
+                Ok(None) => Value::Null,
+                Err(e) => json!(e.to_string()),
+            },
             _ => Value::Null,
         };
         Box::pin(async move { Ok(reply) })
@@ -337,6 +388,29 @@ fn mod_download(q: &Value) -> Result<(String, Vec<u8>)> {
 fn dispatch(s: Port, q: Value) -> Result<Value> {
     let op = q["op"].as_str().unwrap_or("");
     match op {
+        "library" => {
+            let v = runtime::id(&q)?;
+            {
+                let mut m = s.lock();
+                ensure!(m.phase == "idle", "Сначала остановите сервер");
+                m.phase = "busy".into();
+                m.stop = false;
+            }
+            let result = server::library(&s, v, &q);
+            let mut m = s.lock();
+            m.phase = "idle".into();
+            m.msg = if result.is_ok() {
+                "Библиотека обновлена".into()
+            } else {
+                "Проверьте библиотеку".into()
+            };
+            return result;
+        }
+        "ring" => {
+            let phase = s.lock().phase.clone();
+            fs::write("panel-ring", &phase)?;
+        }
+        "inventory" => return server::inventory(runtime::id(&q)?),
         "friend-on" => friend::start(&s)?,
         "friend-off" => s.lock().friend.close(),
         "status" => {

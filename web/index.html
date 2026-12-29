@@ -39,6 +39,15 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 .modintro{font-size:16px;color:#d4e4f6}.installhelp{padding:14px 18px;margin:16px 0;border-radius:17px;background:#233249}.installhelp summary{font-weight:700;color:#e8f4ff}.installhelp p{line-height:1.55}.modrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px;border:1px solid #ffffff18;border-radius:18px;background:#202b3b;margin:10px 0}.modhead{display:flex;align-items:center;gap:14px;min-width:0}.modicon{position:relative;display:grid;place-items:center;flex:0 0 56px;height:56px;border-radius:15px;overflow:hidden;background:linear-gradient(145deg,#4288cf,#28375e);color:white;font-size:26px}.modicon img{position:absolute;width:100%;height:100%;object-fit:cover}.modbody{min-width:0}.modbody a{font-size:17px;letter-spacing:-.3px}.modbody p{line-height:1.45}.modrow button{flex-shrink:0;min-height:44px;background:linear-gradient(165deg,#369aff,#0666db);color:white}@media(max-width:600px){.modrow{align-items:stretch;flex-direction:column;gap:12px;padding:14px}.modrow button{width:100%}.modicon{flex-basis:48px;height:48px}.modbody a{font-size:16px}}
 .popular{padding:18px;border-radius:20px;background:linear-gradient(115deg,#203f58,#242e49);margin:14px 0}.popular h3{font-size:20px}.popchips{flex-wrap:wrap}.popchips button{font-size:13px;min-height:42px}.popchips button.selected{background:#9cd8ff;color:#152840}.modbody small{display:block;color:#a6bad1;margin-top:6px}
 .modtypes{flex-wrap:wrap;margin:15px 0}.modtypes button{min-height:44px}.modtypes .selected{background:#a4d7ff;color:#152840}#kindHelp{margin:12px 0}#mapsPanel{padding:18px;border:1px solid #405571;border-radius:18px;background:#1a293d}#mapsPanel .row{flex-wrap:wrap}#mapsPanel a{color:#a7d7ff}@media(max-width:600px){.modtypes button{flex:1 1 43%}}
+
+#badge[data-light="red"]{--signal:#ff6668}
+#badge[data-light="yellow"]{--signal:#ffda50}
+#badge[data-light="green"]{--signal:#7af499}
+#badge[data-light]{border-color:color-mix(in srgb,var(--signal) 55%,transparent);box-shadow:0 0 17px color-mix(in srgb,var(--signal) 20%,transparent)}
+#badge:before{background:#9daaa7;box-shadow:none}
+#badge[data-light]:before{background:var(--signal);box-shadow:0 0 10px var(--signal)}
+@media(prefers-reduced-motion:no-preference){#badge[data-light="yellow"]:before{animation:launchGlow 1.4s ease-in-out infinite alternate}}
+@keyframes launchGlow{to{opacity:.55;transform:scale(.8)}}
 </style>
 <header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" aria-hidden="true" viewBox="0 0 64 64">
 <path fill="#86e4ff" d="M3 22 30 35v26L7 50q-4-2-4-7z"/>
@@ -57,11 +66,11 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <main>
 <section class="hero">
 <canvas width="360" height="100" id="land"></canvas><canvas id="snow" width="720" height="200" aria-hidden="true"></canvas><div class="fade"></div><button id="weather" title="Сменить погоду на картинке"></button>
-<div class="badge" id="badge">Подключение</div>
+<div class="badge" id="badge" role="status" title="Красный — остановлен, жёлтый — подготовка или запуск, зелёный — в сети. Подсветка гаснет через 90 секунд без действий.">Подключение</div>
 <h1>Мой сервер</h1><div id="recommended"></div><p id="status" role="status">Получаю данные со Станции…</p>
 <div class="row"><button id="magic" aria-describedby="tip" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3Q10 12 1 13Q10 14 10 23Q11 14 20 13Q11 12 10 3M19 0Q19 5 14 5Q19 5 19 10Q19 5 24 5Q19 5 19 0"/></svg>Сделать всё за меня</button><button id="explain" class="quiet" aria-label="Что делает автозапуск" aria-controls="tip">i</button><button id="go" class="primary" disabled>▶　Запустить</button><button id="folder" class="quiet">▱　Папка сервера</button></div></section>
 <div id="error" class="strip" role="alert" hidden></div>
-<div class="timebar"><span id="tier">Профиль Станции</span><span>Ваше время　<b id="wall">00:00:00</b></span></div>
+<details class="installhelp"><summary>Кольцо Миди и голосовые команды</summary><p>Красный — остановлен, жёлтый — запуск, зелёный — работает. На Миди с ядром midi.5 кольцо гаснет через несколько секунд после ухода из панели или через 90 секунд без действий.</p><p>«Алиса, включи сервер», «Алиса, статус сервера», «Алиса, выключи сервер». Можно обратиться к Джарвису. Голосовой запуск повторяет последние успешные настройки без открытия доступа через интернет. Оставьте голосовых помощников включёнными.</p><p>Java получает повышенный приоритет на время работы сервера. Память для голоса и системы остаётся в резерве.</p></details><div class="timebar"><span id="tier">Профиль Станции</span><span>Ваше время　<b id="wall">00:00:00</b></span></div>
 <div class="stats">
 <div class="stat"><span id="ramTitle">Свободно ОЗУ</span><b id="ram">—</b><progress id="meter" value="0" max="100"></progress></div>
 <div class="stat"><span>Свободно на диске</span><b id="disk">—</b></div>
@@ -148,17 +157,19 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div><b class="avatar" aria-hidden="true">YT</b><div><h3>YTBobr</h3><span>Автор проекта</span></div></div>
 <div><b class="avatar ai" aria-hidden="true">✦</b><div><h3>ChatGPT</h3><span>Помощь с кодом и дизайном</span></div></div>
 </div>
-<p>CraftNet 2.4.0 · Сервер Java Edition на вашей Станции</p>
+<p>CraftNet 2.6.0 · Сервер Java Edition на вашей Станции</p>
 <div class="row"><a href="https://github.com/YTBobr/yajarvis-plugin-blockport" target="_blank" rel="noopener noreferrer">Проект на GitHub ↗</a><a href="https://github.com/YTBobr/yajarvis-plugin-blockport/releases/latest" target="_blank" rel="noopener noreferrer">Обновления ↗</a></div>
 </div>
-<div class="card" hidden id="mods"><h2>Серверные дополнения и карты</h2><p>Выберите, что вы ищете. Список модов и плагинов учитывает версию сервера.</p><div class="row modtypes"><button type="button" data-kind="server">Моды сервера</button><button type="button" data-kind="plugin">Плагины</button><button type="button" data-kind="maps">Карты</button><button type="button" data-kind="client">Моды клиента</button></div><div id="kindHelp" class="strip"></div><div id="mapsPanel" hidden><h3>Карты Minecraft Java</h3><p>Карты — готовые миры. На сайтах выберите Java Edition и версию своего сервера. Перед заменой мира создайте резервную копию. Автоматический импорт карты в CraftNet пока не поддерживается.</p><div class="row"><a href="https://www.planetminecraft.com/projects/" target="_blank" rel="noopener noreferrer">Карты Planet Minecraft ↗</a><a href="https://www.curseforge.com/minecraft/worlds" target="_blank" rel="noopener noreferrer">Карты CurseForge ↗</a></div></div><p class="modintro">Найди мод для своей версии, скачай и добавь его в игру</p><details class="installhelp"><summary>Как установить скачанный мод?</summary><p>1. Выбери версию Minecraft и загрузчик Forge или Fabric. Эти настройки должны совпадать с игровым профилем.</p><p>2. Нажми «Скачать мод». Файл попадёт в загрузки устройства, с которого ты открыл панель.</p><p>3. В Prism Launcher выбери игровой профиль → «Изменить» → «Моды» → «Добавить файл». Укажи скачанный JAR. Перезапусти игру.</p><p>4. На странице мода проверь дополнительные зависимости. Серверные моды требуют соответствующего загрузчика на сервере. CraftNet сейчас запускает Vanilla.</p></details><p>Мод скачивается на устройство с открытой панелью. Minecraft Java на Станции работает в режиме Vanilla, поэтому серверные моды Forge или Fabric здесь не запускаются. Проверьте зависимости и сторону установки на странице мода.</p><p><a id="curseLink" href="https://www.curseforge.com/minecraft/search" target="_blank" rel="noopener noreferrer">Открыть CurseForge ↗</a></p><p>Выберите версию вашего клиента. По умолчанию указана версия сервера. У клиента могут быть другие версии и загрузчики модов.</p>
-<div class="popular"><h3>Популярные моды</h3><p>Сортировка Modrinth по числу загрузок проекта. Список учитывает выбранную версию и загрузчик.</p><div class="row popchips"><button type="button" data-mod-category="all">Все популярные</button><button type="button" data-mod-category="optimization">Оптимизация</button><button type="button" data-mod-category="utility">Полезные</button><button type="button" data-mod-category="adventure">Приключения</button></div></div><form id="modForm" class="row tools"><label>Версия клиента<select id="modVersion"></select></label><label>Загрузчик<select id="modLoader"><option value="">Любой</option><option value="forge" selected>Forge</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option><option value="paper">Paper</option><option value="spigot">Spigot</option><option value="bukkit">Bukkit</option></select></label><label>Поиск<input id="modQuery" maxlength="80" placeholder="Например, performance"></label><button class="primary">Найти моды</button></form><div id="modResult" aria-live="polite"></div><p><a id="modDirect" href="https://modrinth.com/mods" target="_blank" rel="noopener noreferrer">Открыть Modrinth ↗</a></p><h2>CraftNet Lite · Forge 1.12.2</h2><p>Моды работают на игровом компьютере. Подключайтесь к обычному серверу Java 1.12.2 на Станции.</p>
+<div class="card" hidden id="mods"><h2>Серверные дополнения и карты</h2><p>Выберите, что вы ищете. Список модов и плагинов учитывает версию сервера.</p><section class="console-box"><h3 id="libTitle">Профиль сервера</h3><p>Остановите сервер перед изменениями. Каждый профиль хранит отдельный мир. Для Paper и Fabric выберите 1.18.2 на главной вкладке. Первый запуск требует интернета и дополнительной памяти.</p>
+<div class="row modtypes"><button data-core="live">Vanilla</button><button data-core="paper">Paper · плагины</button><button data-core="fabric">Fabric · моды</button><button data-core="map">Моя карта</button></div>
+<div id="libFiles"></div><p role="status" id="libMsg"></p></section><div class="row modtypes"><button type="button" data-kind="server">Моды сервера</button><button type="button" data-kind="plugin">Плагины</button><button type="button" data-kind="maps">Карты</button><button type="button" data-kind="client">Моды клиента</button></div><div id="kindHelp" class="strip"></div><div id="mapsPanel" hidden><h3>Карты Minecraft Java</h3><p>Карты — готовые миры. На сайтах выберите Java Edition и версию своего сервера. Перед заменой мира создайте резервную копию. Распаковывать ZIP не нужно. До 64 МБ в архиве и 128 МБ после распаковки. Импортируются level.dat и регионы, без наборов данных и инвентарей игроков. Выберите карту для той же версии игры.</p><input type="file" id="mapZip" accept=".zip"><div class="row"><button id="sendMap">Загрузить и выбрать карту</button><button id="removeMap" hidden>Удалить карту</button></div><p></p><div class="row"><a href="https://www.planetminecraft.com/projects/" target="_blank" rel="noopener noreferrer">Карты Planet Minecraft ↗</a><a href="https://www.curseforge.com/minecraft/worlds" target="_blank" rel="noopener noreferrer">Карты CurseForge ↗</a></div></div><p class="modintro">Найди мод для своей версии, скачай и добавь его в игру</p><details class="installhelp"><summary>Как установить скачанный мод?</summary><p>1. Выбери версию Minecraft и загрузчик Forge или Fabric. Эти настройки должны совпадать с игровым профилем.</p><p>2. Нажми «Скачать мод». Файл попадёт в загрузки устройства, с которого ты открыл панель.</p><p>3. В Prism Launcher выбери игровой профиль → «Изменить» → «Моды» → «Добавить файл». Укажи скачанный JAR. Перезапусти игру.</p><p>4. На странице мода проверь дополнительные зависимости. Серверные моды требуют соответствующего загрузчика на сервере. Для установки на Станцию используйте профиль Fabric 1.18.2.</p></details><p>Мод скачивается на устройство с открытой панелью. Кнопка «На Станцию» доступна для Fabric и Paper 1.18.2. Проверьте зависимости и сторону установки на странице мода.</p><p><a id="curseLink" href="https://www.curseforge.com/minecraft/search" target="_blank" rel="noopener noreferrer">Открыть CurseForge ↗</a></p><p>Выберите версию вашего клиента. По умолчанию указана версия сервера. У клиента могут быть другие версии и загрузчики модов.</p>
+<div class="popular"><h3>Популярные моды</h3><p>Сортировка Modrinth по числу загрузок проекта. Список учитывает выбранную версию и загрузчик.</p><div class="row popchips"><button type="button" data-mod-category="all">Все популярные</button><button type="button" data-mod-category="optimization">Оптимизация</button><button type="button" data-mod-category="utility">Полезные</button><button type="button" data-mod-category="adventure">Приключения</button></div></div><form id="modForm" class="row tools"><label>Версия игры<select id="modVersion"></select></label><label>Загрузчик<select id="modLoader"><option value="">Любой</option><option value="forge" selected>Forge</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option><option value="paper">Paper</option><option value="spigot">Spigot</option><option value="bukkit">Bukkit</option></select></label><label>Поиск<input id="modQuery" maxlength="80" placeholder="Например, performance"></label><button class="primary">Найти моды</button></form><div id="modResult" aria-live="polite"></div><p><a id="modDirect" href="https://modrinth.com/mods" target="_blank" rel="noopener noreferrer">Открыть Modrinth ↗</a></p><h2>CraftNet Lite · Forge 1.12.2</h2><p>Моды работают на игровом компьютере. Подключайтесь к обычному серверу Java 1.12.2 на Станции.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/betterchunkculling/version/tvNUYLi5">Better Chunk Culling</a> уменьшает отрисовку скрытых чанков. Требуется <a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/mixinbooter/version/Sxi2Z9wV">MixinBooter</a>.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/better-ping-display/version/rUWL8L6x">Better Ping Display</a> показывает пинг в миллисекундах по Tab. Для игры дома используйте домашний адрес без туннеля.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/vintagefix/version/CutuuVKA">VintageFix</a> снижает использование памяти и ускоряет загрузку. Уже добавлен в профиль CraftNet Lite. Не используйте его вместе с OptiFine.</p><h3>Как добавить мод</h3><p>Prism Launcher → CraftNet Lite → Изменить → Моды → Скачать моды. Выбирайте клиентские моды для Forge 1.12.2. Перезапустите игру. Чтобы отключить мод, снимите галочку. Не загружайте JAR на Станцию.</p>
 <button id="ping">Измерить отклик панели</button><p id="pingText" role="status"></p><p>В «Журнале» можно отправлять сообщения в игровой чат. В Lite оставлена выбранная сложность. Для экономии ресурсов на клиенте выберите быструю графику, 4 чанка, минимум частиц и отключите шейдеры.</p></div>
 </section>
-<footer>CraftNet　/　2.4.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<footer>CraftNet　/　2.6.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
 <div role="tooltip" id="tip" hidden><strong id="plan"></strong><span id="details"></span></div>
 <dialog id="liteInfo">
 <div class="bar"><h2>CraftNet Lite</h2><span class="tag">Java 1.12.2</span></div>
@@ -299,8 +310,30 @@ let state=null,lock=false,page=0,last='',chosen='',offline=false;
 const mb=n=>n>=1024?(n/1024).toFixed(1)+' ГБ':n+' МБ';
 const settings=['liteMode','players','view','mode','difficulty','heap','flat','users','pvp'];
 function msg(s){$('error').hidden=!s;$('error').textContent=s||''}
+let sentLight='',lastRing=0;
+function ringTick(){
+ const signal=$('badge').dataset.light;
+ if(!signal||document.hidden||!document.hasFocus()||performance.now()>=lightUntil||offline)return;
+ if(signal===sentLight&&performance.now()-lastRing<2400)return;
+ sentLight=signal;lastRing=performance.now();call('ring').catch(()=>{})
+}
+setInterval(ringTick,2700);
+let lightUntil=performance.now()+90000,lightTimer;
+function statusLight(){
+ const badge=$('badge');
+ if(!state||offline||document.hidden||!document.hasFocus()||performance.now()>=lightUntil){delete badge.dataset.light;return}
+ badge.dataset.light=({online:'green',starting:'yellow',busy:'yellow',idle:'red',stopping:'red'})[state.phase]||'red';ringTick()
+}
+function wakeLight(){
+ lightUntil=performance.now()+90000;clearTimeout(lightTimer);
+ lightTimer=setTimeout(statusLight,90050);statusLight()
+}
+for(const event of ['pointerdown','keydown','wheel','touchstart','focus'])window.addEventListener(event,wakeLight,{passive:true});
+window.addEventListener('blur',statusLight);
+document.addEventListener('visibilitychange',()=>document.hidden?statusLight():wakeLight());
+wakeLight();
 async function call(op,extra={}){
- let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Blockport':key||''},body:JSON.stringify({op,version:$('version').value||'1.12.2',...extra}),signal:AbortSignal.timeout(14000)});
+ let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Blockport':key||''},body:JSON.stringify({op,version:$('version').value||'1.12.2',...extra}),signal:AbortSignal.timeout(op==='library'?620000:op==='mod-download'?95000:14000)});
  if(r.status===401)throw Error('Откройте свежую ссылку в плагине CraftNet через панель Джарвиса.');
  if(!r.ok)throw Error('Нет ответа от плагина. Проверьте подключение.');
  if(op==='export'||op==='textures'||op==='mod-download')return r.blob();
@@ -403,7 +436,7 @@ function paint(){
  $('magic').disabled=lock||offline||active;
  $('magic').hidden=$('explain').hidden=active;if(active)hideTip();
  $('arch').textContent=d.arch.toUpperCase()+'　/　'+d.cores+' CPU　/　'+mb(d.total);
- $('badge').className='badge '+(online?'online':active?'busy':'');
+ statusLight();$('badge').className='badge '+(online?'online':active?'busy':'');
  $('badge').textContent=({idle:'Остановлен',busy:'Подготовка',online:'В сети',stopping:'Остановка',starting:'Запускается'}[d.phase]||'Нет связи')+'　·　'+(active?d.version:chosen);
  $('status').textContent=online?'Подключайтесь · '+d.ip+':25565 · Java Edition '+d.version:d.msg;
  $('copy').disabled=!online;$('addr').textContent=online?d.ip+':25565':'После запуска';$('ram').textContent=mb(d.available);$('meter').value=d.available/d.total*100;
@@ -441,7 +474,7 @@ async function poll(){
   state=await call('status');synced=performance.now();if(offline)msg('');offline=false;
   if(!chosen||last!=='idle'&&state.phase==='idle'||state.phase!=='idle'&&state.version&&chosen!==state.version)await versions();
   if(last!==state.phase&&page===1)await readFiles();last=state.phase;paint()
- }catch(e){offline=true;$('magic').disabled=true;$('walk').disabled=$('tune').disabled=true;msg(e.message);$('badge').textContent='Нет связи';$('go').disabled=$('run').disabled=true}
+ }catch(e){offline=true;statusLight();$('magic').disabled=true;$('walk').disabled=$('tune').disabled=true;msg(e.message);$('badge').textContent='Нет связи';$('go').disabled=$('run').disabled=true}
 }
 async function act(op,extra={}){
  if(lock)return;lock=true;msg('');paint();
@@ -458,7 +491,7 @@ async function readFiles(){
  $('export').hidden=!d.backup;$('export').textContent='Скачать · '+Math.ceil(d.backup/1048576)+' МБ'
  }catch(e){msg(e.message)}
 }
-function tab(i){const old=page;page=i;[...$('tabs').children].forEach((b,j)=>{b.classList.toggle('on',i===j);$('pages').children[j].hidden=j!==i});if(i===1)readFiles();if(i===4)enterPair();if(i===2&&state?.phase==='online')consoleCommand('list');if(i===6){$('modVersion').value=chosen;if(!$('kindHelp').textContent)selectKind('server')}const el=$('pages').children[i];if(i!==old&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,transform:'translateX('+(i>old?'28px':'-28px')+')'},{opacity:1,transform:'translateX(0)'}],{duration:230,easing:'ease-out'})}
+function tab(i){const old=page;page=i;[...$('tabs').children].forEach((b,j)=>{b.classList.toggle('on',i===j);$('pages').children[j].hidden=j!==i});if(i===1)readFiles();if(i===4)enterPair();if(i===2&&state?.phase==='online')consoleCommand('list');if(i===6){$('modVersion').value=chosen;refreshLibrary();selectKind(modKind)}const el=$('pages').children[i];if(i!==old&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,transform:'translateX('+(i>old?'28px':'-28px')+')'},{opacity:1,transform:'translateX(0)'}],{duration:230,easing:'ease-out'})}
 [...$('tabs').children].forEach((b,i)=>b.onclick=()=>tab(i));
 $('folder').onclick=()=>{tab(1);$('tabs').scrollIntoView({behavior:'smooth'})};
 $('reload').onclick=readFiles;$('version').onchange=selectVersion;
@@ -680,13 +713,52 @@ const modRussian={
  ferritecore:'Уменьшает расход оперативной памяти игры.',
  'xaeros-minimap':'Добавляет мини-карту с ориентированием в игровом мире.'
 };
+let libraryBusy=false;
+async function refreshLibrary(){
+ try{
+ const version=chosen,d=await call('inventory',{version});if(version!==chosen)return;
+ const labels={live:'Vanilla',fabric:'Fabric',paper:'Paper',map:'Моя карта'};
+ $('libTitle').textContent=version+' · '+labels[d.active]+(d.ready?'':' · подготовьте версию');
+ document.querySelectorAll('[data-core]').forEach(b=>{
+ const t=b.dataset.core;b.disabled=!d.ready||t===d.active||(['fabric','paper'].includes(t)&&version!=='1.18.2');b.hidden=t==='map'&&!d.map;b.classList.toggle('selected',t===d.active);
+ b.onclick=()=>changeLibrary({action:'switch',target:t,version})
+ });
+ $('removeMap').hidden=!d.map||d.active==='map';$('sendMap').disabled=d.map;
+ $('libFiles').replaceChildren();
+ for(const file of d.files){
+ const project=file.slice(3,-4),btn=document.createElement('button');btn.textContent='Удалить · '+project;
+ btn.onclick=()=>confirm('Удалить '+project+'?')&&changeLibrary({action:'uninstall',project,version,game:version,loader:d.active});$('libFiles').append(btn)
+ }
+ }catch(e){$('libMsg').textContent=e.message}
+}
+async function changeLibrary(args,file){
+ if(libraryBusy)return;libraryBusy=true;
+ const status=$('libMsg');status.textContent='Подождите…';
+ try{
+ if(file){
+ if(!file.size||file.size>67108864)throw Error('Выберите ZIP до 64 МБ');
+ const hex=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0'));
+ for(let offset=0;offset<file.size;offset+=262144){
+ status.textContent='Передача карты · '+Math.floor(100*offset/file.size)+'%';
+ const bytes=new Uint8Array(await file.slice(offset,offset+262144).arrayBuffer());
+ await call('library',{version:args.version,action:'chunk',offset,data:Array.from(bytes,b=>hex[b]).join('')})
+ }
+ status.textContent='Проверяю карту…'
+ }
+ await call('library',args);status.textContent='Готово. Запустите сервер с главной вкладки.';
+ if(args.target==='fabric'||args.target==='paper')selectKind(args.target==='paper'?'plugin':'server');
+ }catch(e){status.textContent=e.message}finally{libraryBusy=false;await refreshLibrary();status.scrollIntoView({block:'center'})}
+}
+$('sendMap').onclick=()=>{const f=$('mapZip').files[0];if(!f){$('mapZip').click();return}if(confirm('Карта для Java '+chosen+' из доверенного источника?'))changeLibrary({action:'import',version:chosen},f)};
+$('removeMap').onclick=()=>confirm('Удалить импортированный мир и его прогресс навсегда?')&&changeLibrary({action:'delete-map',version:chosen,confirm:chosen});
 let modRequest=0,modCategory='',modKind='server';
 function selectKind(kind){
  modKind=kind;$('mapsPanel').hidden=kind!=='maps';$('modForm').hidden=$('modResult').hidden=kind==='maps';document.querySelector('.popular').hidden=kind==='maps';
  document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('selected',b.dataset.kind===kind));
- $('kindHelp').textContent=({server:'Это моды для серверов Forge или Fabric. CraftNet сейчас запускает Vanilla, поэтому их нельзя установить на колонку без смены серверного ядра.',plugin:'Плагины требуют сервер Paper, Spigot или Bukkit. Vanilla-сервер CraftNet их не запускает.',maps:'Карты скачиваются на сайтах авторов. В CraftNet автоматический импорт пока не добавлен.',client:'Клиентские моды устанавливаются в игровой профиль на компьютере.'})[kind];
+ $('kindHelp').textContent=({server:'Для установки на Станцию выберите Fabric 1.18.2. Зависимости устанавливайте отдельно.',plugin:'Выберите профиль Paper и загрузчик Paper 1.18.2.',maps:'Карта запускается отдельно. Чтобы вернуться к своему миру, выберите Vanilla.',client:'Клиентские моды устанавливаются на компьютер.'})[kind];
+ document.querySelectorAll('#mods > p,#mods > details').forEach(el=>el.hidden=kind==='maps');
  if(kind==='maps')return;
- $('modLoader').value=kind==='plugin'?'paper':'forge';$('modQuery').value='';modCategory='';modSearch()
+ $('modLoader').value=kind==='plugin'?'paper':kind==='server'&&chosen==='1.18.2'?'fabric':'forge';$('modQuery').value='';modCategory='';modSearch()
 }
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>selectKind(b.dataset.kind));
 
@@ -713,7 +785,14 @@ async function modSearch(e){
  const icon=document.createElement('span');icon.className='modicon';icon.textContent='✦';
  if(h.icon_url){try{const u=new URL(h.icon_url);if(u.protocol==='https:'&&u.hostname==='cdn.modrinth.com'){const img=document.createElement('img');img.src=u.href;img.alt='';img.loading='lazy';img.onerror=()=>img.remove();icon.prepend(img)}}catch{}}
  const head=document.createElement('div');head.className='modhead';const body=document.createElement('div');body.className='modbody';const count=document.createElement('small');count.textContent='Загрузки проекта · '+Number(h.downloads||0).toLocaleString('ru-RU');body.append(a,p,count);head.append(icon,body);
- const button=document.createElement('button');button.textContent='Скачать мод';button.onclick=async()=>{if(!$('modLoader').value){result.prepend(document.createTextNode('Сначала выберите загрузчик. '));return}button.disabled=true;button.textContent='Загрузка…';try{const blob=await call('mod-download',{project:h.slug,game:version,loader:$('modLoader').value});const x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download=h.slug+'.jar';x.click();setTimeout(()=>URL.revokeObjectURL(x.href),60000);button.textContent='Скачано'}catch(e){button.textContent='Ошибка · открыть страницу';a.focus();msg(e.message)}finally{button.disabled=false}};row.append(head,button);result.append(row)
+ const button=document.createElement('button');button.textContent='Скачать мод';button.onclick=async()=>{if(!$('modLoader').value){result.prepend(document.createTextNode('Сначала выберите загрузчик. '));return}button.disabled=true;button.textContent='Загрузка…';try{const blob=await call('mod-download',{project:h.slug,game:version,loader:$('modLoader').value});const x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download=h.slug+'.jar';x.click();setTimeout(()=>URL.revokeObjectURL(x.href),60000);button.textContent='Скачано'}catch(e){button.textContent='Ошибка · открыть страницу';a.focus();msg(e.message)}finally{button.disabled=false}};row.append(head,button);
+ const loader=$('modLoader').value;
+ if(modKind==='plugin')button.textContent='Скачать плагин';
+ if(version===chosen&&version==='1.18.2'&&((loader==='fabric'&&modKind==='server')||(loader==='paper'&&modKind==='plugin'))){
+ const install=document.createElement('button');install.textContent='На Станцию';
+ install.onclick=()=>confirm('Установить или обновить '+h.title+'? Дополнение запускает сторонний код на Станции. Проверьте автора и зависимости.')&&changeLibrary({action:'install',project:h.slug,version,game:version,loader});row.append(install)
+ }
+ result.append(row)
  }
  }catch{if(current!==modRequest)return;result.textContent='Не удалось связаться с Modrinth. Проверьте интернет или откройте сайт напрямую.'}
 }
