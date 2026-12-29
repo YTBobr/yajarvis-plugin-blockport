@@ -37,6 +37,7 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 .helpers{margin:12px 0;color:#bfd1e5}.helpers summary{padding:10px 4px;cursor:pointer}.helpers .guides{margin-top:8px}#duoView{display:block;width:100%;margin:7px 0 0}.helpers summary:focus-visible{outline:2px solid #a8e7c2}
 .console-box{margin:18px 0;padding:16px;border:1px solid #42546a;border-radius:18px;background:#101722}.console-box code{color:#a7e4ff}.console-box select{width:100%;margin-top:5px}.modrow{padding:12px 0;border-bottom:1px solid #ffffff20}.modrow a{font-weight:700;color:#9ad5ff}.modrow p{margin:4px 0 0}@media(max-width:600px){#modForm{align-items:stretch;flex-direction:column}#modForm input,#modForm select{width:100%}}
 .modintro{font-size:16px;color:#d4e4f6}.installhelp{padding:14px 18px;margin:16px 0;border-radius:17px;background:#233249}.installhelp summary{font-weight:700;color:#e8f4ff}.installhelp p{line-height:1.55}.modrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px;border:1px solid #ffffff18;border-radius:18px;background:#202b3b;margin:10px 0}.modhead{display:flex;align-items:center;gap:14px;min-width:0}.modicon{position:relative;display:grid;place-items:center;flex:0 0 56px;height:56px;border-radius:15px;overflow:hidden;background:linear-gradient(145deg,#4288cf,#28375e);color:white;font-size:26px}.modicon img{position:absolute;width:100%;height:100%;object-fit:cover}.modbody{min-width:0}.modbody a{font-size:17px;letter-spacing:-.3px}.modbody p{line-height:1.45}.modrow button{flex-shrink:0;min-height:44px;background:linear-gradient(165deg,#369aff,#0666db);color:white}@media(max-width:600px){.modrow{align-items:stretch;flex-direction:column;gap:12px;padding:14px}.modrow button{width:100%}.modicon{flex-basis:48px;height:48px}.modbody a{font-size:16px}}
+.popular{padding:18px;border-radius:20px;background:linear-gradient(115deg,#203f58,#242e49);margin:14px 0}.popular h3{font-size:20px}.popchips{flex-wrap:wrap}.popchips button{font-size:13px;min-height:42px}.popchips button.selected{background:#9cd8ff;color:#152840}.modbody small{display:block;color:#a6bad1;margin-top:6px}
 </style>
 <header><div class="row"><svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" aria-hidden="true" viewBox="0 0 64 64">
 <path fill="#86e4ff" d="M3 22 30 35v26L7 50q-4-2-4-7z"/>
@@ -146,17 +147,17 @@ progress::-webkit-progress-value{background:#8acbff}.stat b{font:600 22px/1.65 -
 <div><b class="avatar" aria-hidden="true">YT</b><div><h3>YTBobr</h3><span>Автор проекта</span></div></div>
 <div><b class="avatar ai" aria-hidden="true">✦</b><div><h3>ChatGPT</h3><span>Помощь с кодом и дизайном</span></div></div>
 </div>
-<p>CraftNet 2.2.0 · Сервер Java Edition на вашей Станции</p>
+<p>CraftNet 2.3.0 · Сервер Java Edition на вашей Станции</p>
 <div class="row"><a href="https://github.com/YTBobr/yajarvis-plugin-blockport" target="_blank" rel="noopener noreferrer">Проект на GitHub ↗</a><a href="https://github.com/YTBobr/yajarvis-plugin-blockport/releases/latest" target="_blank" rel="noopener noreferrer">Обновления ↗</a></div>
 </div>
 <div class="card" hidden id="mods"><h2>Моды · Modrinth и CurseForge</h2><p class="modintro">Найди мод для своей версии, скачай и добавь его в игру</p><details class="installhelp"><summary>Как установить скачанный мод?</summary><p>1. Выбери версию Minecraft и загрузчик Forge или Fabric. Эти настройки должны совпадать с игровым профилем.</p><p>2. Нажми «Скачать мод». Файл попадёт в загрузки устройства, с которого ты открыл панель.</p><p>3. В Prism Launcher выбери игровой профиль → «Изменить» → «Моды» → «Добавить файл». Укажи скачанный JAR. Перезапусти игру.</p><p>4. На странице мода проверь дополнительные зависимости. Серверные моды требуют соответствующего загрузчика на сервере. CraftNet сейчас запускает Vanilla.</p></details><p>Мод скачивается на устройство с открытой панелью. Minecraft Java на Станции работает в режиме Vanilla, поэтому серверные моды Forge или Fabric здесь не запускаются. Проверьте зависимости и сторону установки на странице мода.</p><p><a id="curseLink" href="https://www.curseforge.com/minecraft/search" target="_blank" rel="noopener noreferrer">Открыть CurseForge ↗</a></p><p>Выберите версию вашего клиента. По умолчанию указана версия сервера. У клиента могут быть другие версии и загрузчики модов.</p>
-<form id="modForm" class="row tools"><label>Версия клиента<select id="modVersion"></select></label><label>Загрузчик<select id="modLoader"><option value="">Любой</option><option value="forge">Forge</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option></select></label><label>Поиск<input id="modQuery" maxlength="80" placeholder="Например, performance"></label><button class="primary">Найти моды</button></form><div id="modResult" aria-live="polite"></div><p><a id="modDirect" href="https://modrinth.com/mods" target="_blank" rel="noopener noreferrer">Открыть Modrinth ↗</a></p><h2>CraftNet Lite · Forge 1.12.2</h2><p>Моды работают на игровом компьютере. Подключайтесь к обычному серверу Java 1.12.2 на Станции.</p>
+<div class="popular"><h3>Популярные моды</h3><p>Сортировка Modrinth по числу загрузок проекта. Список учитывает выбранную версию и загрузчик.</p><div class="row popchips"><button type="button" data-mod-category="all">Все популярные</button><button type="button" data-mod-category="optimization">Оптимизация</button><button type="button" data-mod-category="utility">Полезные</button><button type="button" data-mod-category="adventure">Приключения</button></div></div><form id="modForm" class="row tools"><label>Версия клиента<select id="modVersion"></select></label><label>Загрузчик<select id="modLoader"><option value="">Любой</option><option value="forge" selected>Forge</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option></select></label><label>Поиск<input id="modQuery" maxlength="80" placeholder="Например, performance"></label><button class="primary">Найти моды</button></form><div id="modResult" aria-live="polite"></div><p><a id="modDirect" href="https://modrinth.com/mods" target="_blank" rel="noopener noreferrer">Открыть Modrinth ↗</a></p><h2>CraftNet Lite · Forge 1.12.2</h2><p>Моды работают на игровом компьютере. Подключайтесь к обычному серверу Java 1.12.2 на Станции.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/betterchunkculling/version/tvNUYLi5">Better Chunk Culling</a> уменьшает отрисовку скрытых чанков. Требуется <a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/mixinbooter/version/Sxi2Z9wV">MixinBooter</a>.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/better-ping-display/version/rUWL8L6x">Better Ping Display</a> показывает пинг в миллисекундах по Tab. Для игры дома используйте домашний адрес без туннеля.</p>
 <p><a target="_blank" rel="noreferrer" href="https://modrinth.com/mod/vintagefix/version/CutuuVKA">VintageFix</a> снижает использование памяти и ускоряет загрузку. Уже добавлен в профиль CraftNet Lite. Не используйте его вместе с OptiFine.</p><h3>Как добавить мод</h3><p>Prism Launcher → CraftNet Lite → Изменить → Моды → Скачать моды. Выбирайте клиентские моды для Forge 1.12.2. Перезапустите игру. Чтобы отключить мод, снимите галочку. Не загружайте JAR на Станцию.</p>
 <button id="ping">Измерить отклик панели</button><p id="pingText" role="status"></p><p>В «Журнале» можно отправлять сообщения в игровой чат. В Lite оставлена выбранная сложность. Для экономии ресурсов на клиенте выберите быструю графику, 4 чанка, минимум частиц и отключите шейдеры.</p></div>
 </section>
-<footer>CraftNet　/　2.2.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
+<footer>CraftNet　/　2.3.0　 ·　 Локальная панель Станции. Не передавайте ссылку другим людям.</footer></main>
 <div role="tooltip" id="tip" hidden><strong id="plan"></strong><span id="details"></span></div>
 <dialog id="liteInfo">
 <div class="bar"><h2>CraftNet Lite</h2><span class="tag">Java 1.12.2</span></div>
@@ -662,6 +663,12 @@ function playersFromLog(d){
  }
 }
 const modRussian={
+ jei:'Показывает рецепты и применение предметов прямо в игре.',
+ appleskin:'Показывает насыщение и дополнительные сведения о еде.',
+ 'xaeros-world-map':'Добавляет карту исследованного мира.',
+ 'simple-voice-chat':'Добавляет голосовую связь. Для работы обычно требуется установка и настройка на сервере и у игроков.',
+ geckolib:'Библиотека анимации, которая требуется некоторым модам.',
+ 'mouse-tweaks':'Упрощает перемещение предметов мышью в инвентаре.',
  vintagefix:'Оптимизирует расход оперативной памяти и ускоряет загрузку игры. Требуется MixinBooter.',
  entityculling:'Скрывает невидимые сущности при отрисовке и может повысить частоту кадров.',
  'better-chunk-culling':'Уменьшает объём отрисовки скрытых чанков. Требуется MixinBooter.',
@@ -672,7 +679,11 @@ const modRussian={
  ferritecore:'Уменьшает расход оперативной памяти игры.',
  'xaeros-minimap':'Добавляет мини-карту с ориентированием в игровом мире.'
 };
-let modRequest=0;
+let modRequest=0,modCategory='';
+document.querySelectorAll('[data-mod-category]').forEach(button=>button.onclick=()=>{
+ modCategory=button.dataset.modCategory==='all'?'':button.dataset.modCategory;
+ $('modQuery').value='';document.querySelectorAll('[data-mod-category]').forEach(b=>b.classList.toggle('selected',b===button));modSearch()
+});
 async function modSearch(e){
  if(e)e.preventDefault();
  const version=$('modVersion').value.trim(),query=$('modQuery').value.trim();
@@ -680,7 +691,7 @@ async function modSearch(e){
  const current=++modRequest;const result=$('modResult');result.textContent='Ищу на Modrinth…';
  try{
  const u=new URL('https://api.modrinth.com/v2/search');
- u.searchParams.set('query',query);u.searchParams.set('limit','12');u.searchParams.set('facets',JSON.stringify([['project_type:mod'],['versions:'+version],...($('modLoader').value?[['categories:'+$('modLoader').value]]:[])]));
+ u.searchParams.set('query',query);u.searchParams.set('limit','16');u.searchParams.set('index','downloads');u.searchParams.set('facets',JSON.stringify([['project_type:mod'],['versions:'+version],...($('modLoader').value?[['categories:'+$('modLoader').value]]:[]),...(modCategory?[['categories:'+modCategory]]:[])]));
  const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();
  const data=await r.json();if(current!==modRequest)return;result.replaceChildren();
  if(!data.hits.length){result.textContent='Моды не найдены.';return}
@@ -691,7 +702,7 @@ async function modSearch(e){
  p.textContent=modRussian[h.slug]||'Описание автора доступно на странице мода. Проверь версию, загрузчик и зависимости перед установкой.';
  const icon=document.createElement('span');icon.className='modicon';icon.textContent='✦';
  if(h.icon_url){try{const u=new URL(h.icon_url);if(u.protocol==='https:'&&u.hostname==='cdn.modrinth.com'){const img=document.createElement('img');img.src=u.href;img.alt='';img.loading='lazy';img.onerror=()=>img.remove();icon.prepend(img)}}catch{}}
- const head=document.createElement('div');head.className='modhead';const body=document.createElement('div');body.className='modbody';body.append(a,p);head.append(icon,body);
+ const head=document.createElement('div');head.className='modhead';const body=document.createElement('div');body.className='modbody';const count=document.createElement('small');count.textContent='Загрузки проекта · '+Number(h.downloads||0).toLocaleString('ru-RU');body.append(a,p,count);head.append(icon,body);
  const button=document.createElement('button');button.textContent='Скачать мод';button.onclick=async()=>{if(!$('modLoader').value){result.prepend(document.createTextNode('Сначала выберите загрузчик. '));return}button.disabled=true;button.textContent='Загрузка…';try{const blob=await call('mod-download',{project:h.slug,game:version,loader:$('modLoader').value});const x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download=h.slug+'.jar';x.click();setTimeout(()=>URL.revokeObjectURL(x.href),60000);button.textContent='Скачано'}catch(e){button.textContent='Ошибка · открыть страницу';a.focus();msg(e.message)}finally{button.disabled=false}};row.append(head,button);result.append(row)
  }
  }catch{if(current!==modRequest)return;result.textContent='Не удалось связаться с Modrinth. Проверьте интернет или откройте сайт напрямую.'}
